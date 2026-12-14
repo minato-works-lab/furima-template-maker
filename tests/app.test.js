@@ -116,6 +116,7 @@ function createAppSandbox(options = {}) {
       const visit = (node) => {
         for (const c of node.children) {
           if (selector === '[data-field-key]' && c.getAttribute('data-field-key')) results.push(c);
+          if (selector === '[data-bundle-preset]' && c.getAttribute('data-bundle-preset') !== null) results.push(c);
           visit(c);
         }
       };
@@ -167,6 +168,7 @@ function createAppSandbox(options = {}) {
     'preview-card',
     'preview-heading',
     'char-count-badge',
+    'char-limit-notice',
     'manual-edit-row',
     'reapply-template-btn',
     'preview-textarea',
@@ -271,6 +273,8 @@ test('app.js: boots in desc tab, builds dynamic category fields, and enforces ex
   assert.ok(textarea.value.includes('■ 商品情報'));
   assert.ok(sb.byId.get('panel-desc').hidden === false);
   assert.ok(sb.byId.get('panel-reply').hidden === true);
+  assert.match(sb.byId.get('char-count-badge').textContent, /^\d+ \/ 1,000文字$/);
+  assert.equal(sb.byId.get('char-limit-notice').hidden, true);
 
   const chipRow = sb.byId.get('condition-chips');
   const priceOk = chipRow.children.find((b) => b.getAttribute('data-chip') === 'price_ok');
@@ -358,9 +362,58 @@ test('app.js: sticky bar toggles on IntersectionObserver & FAQ toggles cleanly',
   sb.triggerObserver(false, -300);
   assert.equal(bar.classList.contains('is-hidden'), false);
   assert.equal(bar.getAttribute('aria-hidden'), 'false');
+  assert.ok(bar.textContent.includes('/ 1,000文字'));
   assert.ok(bar.textContent.includes('文章 ↑'));
 
   sb.faqTrigger.dispatch('click');
   assert.equal(sb.faqTrigger.getAttribute('aria-expanded'), 'true');
   assert.equal(sb.faqPanel1.hidden, false);
+});
+
+test('app.js: honest defaults (no dummy price), 1,000-char-only quiet warning, and bundle preset chips', () => {
+  const sb = createAppSandbox();
+  const textarea = sb.byId.get('preview-textarea');
+  const badge = sb.byId.get('char-count-badge');
+  const notice = sb.byId.get('char-limit-notice');
+
+  // At 950 chars: no warning and no over class
+  textarea.value = 'あ'.repeat(950);
+  textarea.dispatch('input');
+  assert.equal(notice.hidden, true);
+  assert.equal(badge.classList.contains('is-over'), false);
+  assert.equal(badge.classList.contains('is-warn'), false);
+
+  // At 1,020 chars (> 1,000): quiet notice appears without disabling copy button
+  textarea.value = 'あ'.repeat(1020);
+  textarea.dispatch('input');
+  assert.equal(notice.hidden, false);
+  assert.ok(notice.textContent.includes('20 文字超えています'));
+  assert.equal(badge.classList.contains('is-over'), true);
+  assert.ok(badge.textContent.includes('上限超過'));
+
+  // Switch to reply tab -> accept_discount defaults cleanly without dummy 1,800
+  sb.mainTabs[1].dispatch('click');
+  assert.match(badge.textContent, /^現在 \d+ 文字$/);
+  assert.equal(notice.hidden, true);
+
+  const acceptBtn = sb.byId
+    .get('reply-scenes')
+    .children.find((b) => b.getAttribute('data-scene') === 'accept_discount');
+  acceptBtn.dispatch('click');
+  assert.ok(textarea.value.includes('金額でのお値下げ、承知いたしました'));
+  assert.equal(textarea.value.includes('1,800'), false);
+  assert.equal(sb.byId.get('profit-handoff-link').getAttribute('href'), 'https://minato-works-lab.github.io/furima-profit-calc/');
+
+  // Switch to bundle_discount -> preset chip updates state & preview
+  const bundleBtn = sb.byId
+    .get('reply-scenes')
+    .children.find((b) => b.getAttribute('data-scene') === 'bundle_discount');
+  bundleBtn.dispatch('click');
+  assert.ok(textarea.value.includes('浮いた送料分をお値引き'));
+
+  const presets = sb.byId.get('reply-dynamic-fields').querySelectorAll('[data-bundle-preset]');
+  assert.equal(presets.length, 5);
+  const preset300 = presets.find((b) => b.getAttribute('data-bundle-preset') === '300');
+  preset300.dispatch('click');
+  assert.ok(textarea.value.includes('300円お値引き'));
 });

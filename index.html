@@ -139,26 +139,50 @@
   <main class="container main-content">
     <p class="tool-premise">出品文・返信・取引文をワンタップで作成</p>
 
-    <div class="workspace-grid">
-      <!-- Input Controls -->
-      <section class="input-card" aria-label="テンプレート条件の選択">
-        <!-- Main 3 Tabs -->
-        <div id="main-tabs" class="mode-tabs mode-tabs-3" role="tablist" aria-label="作成する文章の種類">
-          <button type="button" role="tab" id="tab-desc" data-tab="desc" aria-controls="panel-desc" aria-selected="true" class="mode-btn tab-active">商品説明文</button>
-          <button type="button" role="tab" id="tab-reply" data-tab="reply" aria-controls="panel-reply" aria-selected="false" class="mode-btn">コメント返信</button>
-          <button type="button" role="tab" id="tab-trade" data-tab="trade" aria-controls="panel-trade" aria-selected="false" class="mode-btn">取引・評価</button>
-        </div>
+    <!-- Main 3 Tabs -->
+    <div id="main-tabs" class="mode-tabs mode-tabs-3" role="tablist" aria-label="作成する文章の種類">
+      <button type="button" role="tab" id="tab-desc" data-tab="desc" aria-controls="panel-desc" aria-selected="true" class="mode-btn tab-active">商品説明文</button>
+      <button type="button" role="tab" id="tab-reply" data-tab="reply" aria-controls="panel-reply" aria-selected="false" class="mode-btn">コメント返信</button>
+      <button type="button" role="tab" id="tab-trade" data-tab="trade" aria-controls="panel-trade" aria-selected="false" class="mode-btn">取引・評価</button>
+    </div>
 
+    <div class="workspace-grid">
+      <!-- Output Preview Workspace (First on mobile for instant copy) -->
+      <div class="workspace-results">
+        <section id="preview-card" class="preview-card" aria-label="生成された文章プレビュー">
+          <div class="preview-header-bar">
+            <h2 id="preview-heading" class="section-heading" tabindex="-1">作成された文章</h2>
+            <span id="char-count-badge" class="char-count-badge">0 / 1,000文字</span>
+          </div>
+
+          <div id="manual-edit-row" class="manual-edit-row" hidden>
+            <span class="manual-edit-badge">手動編集中</span>
+            <button id="reapply-template-btn" type="button" class="reset-btn">テンプレートに戻す</button>
+          </div>
+
+          <label for="preview-textarea" class="sr-only">生成されたテンプレート文章（直接編集できます）</label>
+          <textarea id="preview-textarea" class="preview-textarea" rows="13" spellcheck="false"></textarea>
+
+          <div id="char-limit-notice" class="char-limit-notice" role="status" aria-live="polite" hidden></div>
+
+          <div class="preview-actions">
+            <button id="copy-btn" type="button" class="copy-primary-btn">ワンタップでコピー</button>
+            <button id="reset-btn" type="button" class="reset-btn">条件をリセット</button>
+          </div>
+
+          <p class="privacy-note">
+            生成・編集はブラウザ内で行います。詳しくは<a href="https://minato-works-lab.github.io/privacy.html" class="calc-basis-link">プライバシーポリシー</a>をご確認ください。
+          </p>
+        </section>
+      </div>
+
+      <!-- Input Controls (Tap-first selection) -->
+      <section class="input-card" aria-label="テンプレート条件の選択">
         <!-- Tab 1: Listing Description -->
         <div id="panel-desc" role="tabpanel" aria-labelledby="tab-desc" class="tab-panel">
           <fieldset class="field-group">
             <legend class="group-label">商品カテゴリ</legend>
             <div id="category-pills" class="pill-grid"></div>
-          </fieldset>
-
-          <fieldset class="field-group">
-            <label for="input-item-name" class="group-label">商品名・タイトル（任意）</label>
-            <input id="input-item-name" type="text" class="text-input" placeholder="例：UNIQLO ウルトラライトダウン M ネイビー" maxlength="100" />
           </fieldset>
 
           <fieldset class="field-group">
@@ -169,6 +193,11 @@
           <fieldset class="field-group">
             <legend class="group-label">保管・取引条件チップ（タップでON/OFF）</legend>
             <div id="condition-chips" class="chip-grid"></div>
+          </fieldset>
+
+          <fieldset class="field-group">
+            <label for="input-item-name" class="group-label">商品名・タイトル（任意・未入力でも自然な文になります）</label>
+            <input id="input-item-name" type="text" class="text-input" placeholder="例：UNIQLO ウルトラライトダウン M ネイビー" maxlength="100" />
           </fieldset>
 
           <details id="desc-advanced" class="advanced-options">
@@ -237,33 +266,6 @@
           <div id="trade-dynamic-fields"></div>
         </div>
       </section>
-
-      <!-- Output Preview Workspace -->
-      <div class="workspace-results">
-        <section id="preview-card" class="preview-card" aria-label="生成された文章プレビュー">
-          <div class="preview-header-bar">
-            <h2 id="preview-heading" class="section-heading" tabindex="-1">作成された文章</h2>
-            <span id="char-count-badge" class="char-count-badge">現在 0 文字 / 1,000文字目安</span>
-          </div>
-
-          <div id="manual-edit-row" class="manual-edit-row" hidden>
-            <span class="manual-edit-badge">手動編集中</span>
-            <button id="reapply-template-btn" type="button" class="reset-btn">テンプレートに戻す</button>
-          </div>
-
-          <label for="preview-textarea" class="sr-only">生成されたテンプレート文章（直接編集できます）</label>
-          <textarea id="preview-textarea" class="preview-textarea" rows="13" spellcheck="false"></textarea>
-
-          <div class="preview-actions">
-            <button id="copy-btn" type="button" class="copy-primary-btn">ワンタップでコピー</button>
-            <button id="reset-btn" type="button" class="reset-btn">条件をリセット</button>
-          </div>
-
-          <p class="privacy-note">
-            生成・編集はブラウザ内で行います。詳しくは<a href="https://minato-works-lab.github.io/privacy.html" class="calc-basis-link">プライバシーポリシー</a>をご確認ください。
-          </p>
-        </section>
-      </div>
     </div>
 
     <!-- SEO Practical Guides -->

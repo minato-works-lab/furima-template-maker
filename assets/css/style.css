@@ -296,8 +296,8 @@ body {
 
 /* Left Column: Input Controls */
 .input-card {
-  padding: 0 0 14px;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 0;
+  border-bottom: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -309,6 +309,10 @@ body {
     gap: 20px;
   }
 
+  #main-tabs {
+    max-width: 400px;
+  }
+
   .workspace-grid {
     display: grid;
     grid-template-columns: 400px minmax(0, 1fr);
@@ -317,6 +321,8 @@ body {
   }
 
   .input-card {
+    grid-column: 1;
+    grid-row: 1;
     position: sticky;
     top: 76px;
     border-bottom: 0;
@@ -325,9 +331,17 @@ body {
     gap: 16px;
   }
 
+  .workspace-results {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
   .preview-card {
     position: sticky;
     top: 76px;
+    padding-bottom: 0;
+    border-bottom: 0;
+    gap: 10px;
   }
 }
 
@@ -726,7 +740,9 @@ body {
 .preview-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .preview-header-bar {
@@ -790,21 +806,26 @@ body {
 
 .preview-textarea {
   width: 100%;
-  min-height: 220px;
-  padding: 14px;
+  min-height: 156px;
+  height: 156px;
+  padding: 10px 12px;
   border: 1.5px solid var(--primary-border);
   border-radius: var(--radius-md);
   background-color: var(--bg-tint);
   color: var(--text-main);
   font-family: inherit;
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 13.5px;
+  line-height: 1.55;
   resize: vertical;
 }
 
 @media (min-width: 1024px) {
   .preview-textarea {
     min-height: 390px;
+    height: auto;
+    padding: 14px;
+    font-size: 14px;
+    line-height: 1.7;
   }
 }
 
@@ -812,6 +833,28 @@ body {
   outline: none;
   border-color: var(--primary);
   background-color: var(--bg-surface);
+}
+
+.char-limit-notice {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--danger-border);
+  border-left: 3px solid var(--rose-text);
+  background-color: var(--rose-bg);
+  color: var(--rose-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.char-limit-notice[hidden] {
+  display: none;
+}
+
+.preset-mini-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
 .preview-actions {
@@ -862,7 +905,8 @@ body {
 
 .privacy-note {
   margin: 0;
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.45;
   color: var(--text-muted);
 }
 
@@ -1267,10 +1311,11 @@ body {
 }
 
 .sticky-bar-value {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .sticky-bar-value.is-over {

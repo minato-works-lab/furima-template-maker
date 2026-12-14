@@ -75,9 +75,9 @@
       replyTone: 'polite',
       replyScene: 'decline_discount',
       declineReason: 'just_listed',
-      acceptPrice: '1,800',
-      counterPrice: '2,200',
-      bundleAmount: '300',
+      acceptPrice: '',
+      counterPrice: '',
+      bundleAmount: '',
       questionAnswer: '',
       tradeRole: 'seller',
       sellerScene: 'seller_thanks',
@@ -266,6 +266,7 @@
     const elPreviewCard = document.getElementById('preview-card');
     const elPreviewHeading = document.getElementById('preview-heading');
     const elCharCountBadge = document.getElementById('char-count-badge');
+    const elCharLimitNotice = document.getElementById('char-limit-notice');
     const elManualEditRow = document.getElementById('manual-edit-row');
     const elReapplyTemplateBtn = document.getElementById('reapply-template-btn');
     const elPreviewTextarea = document.getElementById('preview-textarea');
@@ -357,13 +358,23 @@
       const text = elPreviewTextarea.value || '';
       const len = text.length;
       const isDesc = state.activeTab === 'desc';
+      const isOverLimit = isDesc && len > DATA.MAX_DESC_CHARS;
 
       if (elCharCountBadge) {
+        const limitStr = DATA.MAX_DESC_CHARS.toLocaleString('ja-JP');
+        const lenStr = len.toLocaleString('ja-JP');
         elCharCountBadge.textContent = isDesc
-          ? `現在 ${len.toLocaleString('ja-JP')} 文字 / ${DATA.MAX_DESC_CHARS.toLocaleString('ja-JP')}文字目安`
-          : `現在 ${len.toLocaleString('ja-JP')} 文字`;
-        elCharCountBadge.classList.toggle('is-warn', isDesc && len > 900 && len <= DATA.MAX_DESC_CHARS);
-        elCharCountBadge.classList.toggle('is-over', isDesc && len > DATA.MAX_DESC_CHARS);
+          ? (isOverLimit ? `${lenStr} / ${limitStr}文字（上限超過）` : `${lenStr} / ${limitStr}文字`)
+          : `現在 ${lenStr} 文字`;
+        elCharCountBadge.classList.remove('is-warn');
+        elCharCountBadge.classList.toggle('is-over', isOverLimit);
+      }
+
+      if (elCharLimitNotice) {
+        elCharLimitNotice.hidden = !isOverLimit;
+        elCharLimitNotice.textContent = isOverLimit
+          ? `メルカリの商品説明上限（1,000文字）を ${(len - DATA.MAX_DESC_CHARS).toLocaleString('ja-JP')} 文字超えています。補足や項目を少し削るとそのまま貼り付けられます。`
+          : '';
       }
 
       if (elManualEditRow) {
@@ -448,11 +459,15 @@
       const info = createEl('div', { className: 'sticky-bar-info' });
       info.appendChild(createEl('div', { className: 'sticky-bar-label', text: meta.label }));
 
+      const lenStr = charLen.toLocaleString('ja-JP');
+      const isOverLimit = isDesc && charLen > DATA.MAX_DESC_CHARS;
+      const countText = isDesc
+        ? (isOverLimit ? `${lenStr} / 1,000文字（超過）` : `${lenStr} / 1,000文字`)
+        : `現在 ${lenStr} 文字`;
+
       const countLine = createEl('div', {
-        className: isDesc && charLen > DATA.MAX_DESC_CHARS ? 'sticky-bar-value is-over' : 'sticky-bar-value',
-        text: isDesc && charLen > DATA.MAX_DESC_CHARS
-          ? `${charLen.toLocaleString('ja-JP')}文字（目安超過）`
-          : `現在 ${charLen.toLocaleString('ja-JP')} 文字`
+        className: isOverLimit ? 'sticky-bar-value is-over' : 'sticky-bar-value',
+        text: countText
       });
       info.appendChild(countLine);
 
@@ -715,6 +730,9 @@
         if (handoffLinkEl) {
           handoffLinkEl.setAttribute('href', buildProfitHandoffUrl(state[opts.stateKey]));
         }
+        if (typeof opts.onInputChange === 'function') {
+          opts.onInputChange(input.value);
+        }
         refreshPreviewFromState();
       });
 
@@ -770,7 +788,7 @@
         elReplyDynamicFields.appendChild(
           buildNumericSceneInput({
             id: 'input-accept-price',
-            label: '承諾する値下げ後価格（円）',
+            label: '承諾する値下げ後価格（任意・空欄でも自動調整）',
             placeholder: '例：1800',
             stateKey: 'acceptPrice',
             showProfitLink: true
@@ -783,7 +801,7 @@
         elReplyDynamicFields.appendChild(
           buildNumericSceneInput({
             id: 'input-counter-price',
-            label: '提案する価格（円）',
+            label: '提案する価格（任意・空欄でも自動調整）',
             placeholder: '例：2200',
             stateKey: 'counterPrice',
             showProfitLink: true
@@ -793,13 +811,55 @@
       }
 
       if (scene === 'bundle_discount') {
+        const presetWrap = createEl('div', { className: 'dynamic-field-box' });
+        presetWrap.appendChild(createEl('span', { className: 'sub-label', text: '値引き額クイック選択（タップで切替）' }));
+        const presetGrid = createEl('div', { className: 'preset-mini-grid', attrs: { id: 'bundle-presets' } });
+        const presetButtons = [];
+
+        function syncBundlePresets() {
+          const normalized = normalizeDigits(state.bundleAmount);
+          for (const entry of presetButtons) {
+            const active = normalized === entry.value;
+            entry.btn.className = active ? 'chip-btn is-active' : 'chip-btn';
+            entry.btn.setAttribute('aria-pressed', String(active));
+          }
+        }
+
+        const presets = DATA.BUNDLE_DISCOUNT_PRESETS || [];
+        for (const preset of presets) {
+          const btn = createEl('button', {
+            className: 'chip-btn',
+            text: preset.label,
+            attrs: {
+              type: 'button',
+              'data-bundle-preset': preset.value
+            }
+          });
+          btn.addEventListener('click', () => {
+            state.bundleAmount = preset.value;
+            const amountInput = document.getElementById('input-bundle-amount');
+            if (amountInput) {
+              amountInput.value = formatWithCommas(preset.value);
+            }
+            syncBundlePresets();
+            refreshPreviewFromState();
+          });
+          presetButtons.push({ value: preset.value, btn });
+          presetGrid.appendChild(btn);
+        }
+
+        syncBundlePresets();
+        presetWrap.appendChild(presetGrid);
+        elReplyDynamicFields.appendChild(presetWrap);
+
         elReplyDynamicFields.appendChild(
           buildNumericSceneInput({
             id: 'input-bundle-amount',
-            label: 'まとめ買いお値引き額（円）',
+            label: 'まとめ買いお値引き額（任意・空欄で送料分）',
             placeholder: '例：300',
             stateKey: 'bundleAmount',
-            showProfitLink: false
+            showProfitLink: false,
+            onInputChange: syncBundlePresets
           })
         );
         return;
@@ -810,7 +870,7 @@
         wrap.appendChild(
           createEl('label', {
             className: 'sub-label',
-            text: '回答内容（採寸・状態など）',
+            text: '回答内容（任意・空欄でもそのまま使えます）',
             attrs: { for: 'input-question-answer' }
           })
         );

@@ -129,3 +129,53 @@ test('generateTradeMessage: supports all seller & buyer scenes and dynamic bindi
     if (sc.id === 'buyer_review') assert.ok(out.includes('迅速'));
   }
 });
+
+test('Honest fallback: zero placeholder leaks ([], 【】, ◯◯, 〇〇, undefined, NaN) when optional fields are empty', () => {
+  const DATA = loadTemplates();
+  const forbidden = ['[', ']', '【', '】', '◯', '〇', 'undefined', 'NaN'];
+
+  for (const cat of DATA.CATEGORIES) {
+    const out = DATA.generateDescription({ categoryId: cat.id, chips: [] });
+    for (const token of forbidden) {
+      assert.equal(out.includes(token), false, `desc ${cat.id} leaked ${token}: ${out}`);
+    }
+  }
+
+  for (const sc of DATA.REPLY_SCENES) {
+    for (const tone of DATA.REPLY_TONES) {
+      const out = DATA.generateReply({
+        replyScene: sc.id,
+        replyTone: tone.id,
+        acceptPrice: '',
+        counterPrice: '',
+        bundleAmount: '',
+        questionAnswer: ''
+      });
+      for (const token of forbidden) {
+        assert.equal(out.includes(token), false, `reply ${sc.id}/${tone.id} leaked ${token}: ${out}`);
+      }
+    }
+  }
+
+  for (const sc of DATA.SELLER_SCENES) {
+    const out = DATA.generateTradeMessage({
+      tradeRole: 'seller',
+      sellerScene: sc.id,
+      shippingId: 'undecided'
+    });
+    for (const token of forbidden) {
+      assert.equal(out.includes(token), false, `seller ${sc.id} leaked ${token}: ${out}`);
+    }
+    assert.equal(out.includes('「未定'), false);
+  }
+
+  for (const sc of DATA.BUYER_SCENES) {
+    const out = DATA.generateTradeMessage({
+      tradeRole: 'buyer',
+      buyerScene: sc.id
+    });
+    for (const token of forbidden) {
+      assert.equal(out.includes(token), false, `buyer ${sc.id} leaked ${token}: ${out}`);
+    }
+  }
+});
