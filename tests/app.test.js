@@ -321,10 +321,13 @@ test('app.js: URL overrides (?tab=reply&shipping=post_mini&price=2500) and sanit
   acceptBtn.dispatch('click');
 
   assert.ok(sb.byId.get('preview-textarea').value.includes('2,500円'));
+  const profitLink = sb.byId.get('profit-handoff-link');
   assert.equal(
-    sb.byId.get('profit-handoff-link').getAttribute('href'),
+    profitLink.getAttribute('href'),
     'https://minato-works-lab.github.io/furima-profit-calc/?price=2500'
   );
+  assert.equal(profitLink.getAttribute('target'), '_blank');
+  assert.equal(profitLink.getAttribute('rel'), 'noopener noreferrer');
 
   // Invalid query parameters fallback cleanly
   const bad = sb.app.loadUrlOverrides.call ? createAppSandbox({ search: '?tab=evil&shipping=custom&price=999999999' }) : null;

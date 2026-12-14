@@ -24,10 +24,11 @@ test('index.html: GSC, GTM (head+noscript), CSP, JSON-LD, PR links, and privacy 
   assert.ok(html.includes('この端末内（ブラウザ）のみに保存'));
   assert.equal(html.includes('外部送信なし'), false, 'Should not use overbroad 外部送信なし wording');
 
-  // Cross-tool links
+  // Cross-tool links & mid-form new-tab helper safety
   assert.ok(html.includes('https://minato-works-lab.github.io/'));
   assert.ok(html.includes('https://minato-works-lab.github.io/furima-shipping-calc/'));
   assert.ok(html.includes('https://minato-works-lab.github.io/furima-profit-calc/'));
+  assert.ok(html.includes('id="shipping-helper-link" href="https://minato-works-lab.github.io/furima-shipping-calc/" target="_blank" rel="noopener noreferrer"'));
 
   // PR compliance
   assert.ok(html.includes('class="pr-badge">PR</span>'));

@@ -994,10 +994,12 @@
       if (opts.showProfitLink) {
         const linkRow = createEl('div', { className: 'sister-link-inline' });
         handoffLinkEl = createEl('a', {
-          text: '値下げ後の手取り利益を確認 →',
+          text: '値下げ後の手取り利益を確認（別タブ）→',
           attrs: {
             id: 'profit-handoff-link',
-            href: buildProfitHandoffUrl(state[opts.stateKey])
+            href: buildProfitHandoffUrl(state[opts.stateKey]),
+            target: '_blank',
+            rel: 'noopener noreferrer'
           }
         });
         linkRow.appendChild(handoffLinkEl);

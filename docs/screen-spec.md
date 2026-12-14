@@ -66,9 +66,9 @@ furima-template-maker/
   - `?tab=desc|reply|trade`：初期表示タブ指定
   - `?shipping=<method_id>`：配送方法自動選択（`custom` や不正IDは `undecided` またはデフォルトへフォールバック）
   - `?price=<int>`：`300〜9999999` の範囲でタブ2の承諾・提案価格へ反映
-- **送信リンク:**
-  - タブ1配送方法欄：`最安送料を調べる →`（`furima-shipping-calc`）
-  - タブ2価格提案時：`値下げ後の手取り利益を確認 →`（`furima-profit-calc?price=<price>`）
+- **送信リンク（入力中の内容保護のため補助リンクは別タブ `target="_blank" rel="noopener noreferrer"`）:**
+  - タブ1配送方法欄：`最安送料を調べる（別タブ）→`（`furima-shipping-calc`）
+  - タブ2価格提案時：`値下げ後の手取り利益を確認（別タブ）→`（`furima-profit-calc?price=<price>`）
 
 ### セキュリティ・プライバシー・計測
 - DOM操作はすべて `document.createElement` + `textContent` のみを使用し、`innerHTML`・`eval`・`new Function` を一切使用しない。
