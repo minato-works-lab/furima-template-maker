@@ -363,23 +363,29 @@
     const safeState = state || {};
     const role = safeState.tradeRole === 'buyer' ? 'buyer' : 'seller';
     const shipping = safeState.shippingId ? (SHIPPING_MAP.get(safeState.shippingId) || null) : null;
-    const eta = ETA_OPTIONS.includes(safeState.tradeEta) ? safeState.tradeEta : ETA_OPTIONS[2];
+    const eta = ETA_OPTIONS.includes(safeState.tradeEta) ? safeState.tradeEta : '';
 
     if (role === 'seller') {
       const sceneId = safeState.sellerScene || 'seller_thanks';
       const style = safeState.sellerReviewStyle === 'simple' ? 'simple' : 'polite';
 
       if (sceneId === 'seller_thanks') {
-        return `このたびはご購入いただき誠にありがとうございます！\n発送は「${eta}」を予定しております。発送が完了しましたら改めてご連絡いたしますので、お取引終了までどうぞよろしくお願いいたします。`;
+        if (eta) {
+          return `このたびはご購入いただき、ありがとうございます。\n発送は${eta}を予定しております。発送が完了しましたら改めてご連絡いたしますので、お取引終了までどうぞよろしくお願いいたします。`;
+        }
+        return 'このたびはご購入いただき、ありがとうございます。\n発送の準備を進めてまいります。\nお取引終了まで、どうぞよろしくお願いいたします。';
       }
       if (sceneId === 'seller_shipped') {
         if (!shipping || shipping.id === 'undecided') {
           return 'お待たせいたしました！先ほど発送手続きを完了いたしました。\n到着まで通常2〜4日程度かかります。商品が届きましたらご確認のうえ受取評価をお願いいたします。';
         }
-        return `お待たせいたしました！先ほど「${shipping.label}」にて発送手続きを完了いたしました。\n到着まで通常「${shipping.eta}」ほどかかります。商品が届きましたらご確認のうえ受取評価をお願いいたします。`;
+        return `お待たせいたしました！先ほど${shipping.label}にて発送手続きを完了いたしました。\n到着まで通常${shipping.eta}ほどかかります。商品が届きましたらご確認のうえ受取評価をお願いいたします。`;
       }
       if (sceneId === 'seller_delay') {
-        return `このたびはご購入いただきありがとうございます。\n大変申し訳ございませんが、都合により予定していた発送が遅れております。現在「${eta}」の発送に向けて準備を進めておりますので、今しばらくお待ちいただけますと幸いです。\nお待たせしてしまい誠に申し訳ございません。発送完了次第すぐにご連絡いたします。`;
+        if (eta) {
+          return `このたびはご購入いただきありがとうございます。\n大変申し訳ございませんが、都合により予定していた発送が遅れております。現在${eta}の発送に向けて準備を進めておりますので、今しばらくお待ちいただけますと幸いです。\nお待たせしてしまい誠に申し訳ございません。発送完了次第すぐにご連絡いたします。`;
+        }
+        return 'このたびはご購入いただきありがとうございます。\n大変申し訳ございませんが、都合により予定していた発送が遅れております。現在発送に向けて準備を進めておりますので、今しばらくお待ちいただけますと幸いです。\nお待たせしてしまい誠に申し訳ございません。発送完了次第すぐにご連絡いたします。';
       }
       if (sceneId === 'seller_review') {
         if (style === 'simple') {
@@ -395,7 +401,7 @@
 
     if (buyerScene === 'buyer_greeting') {
       if (paymentType === 'atm') {
-        return 'このたびは購入させていただきました。お支払いはコンビニ／ATMより「本日〜明日中」に完了予定です。\nお支払い完了後、改めてご連絡いたしますので、短い間ですがどうぞよろしくお願いいたします。';
+        return 'このたびは購入させていただきました。お支払いはコンビニ／ATMより本日〜明日中に完了予定です。\nお支払い完了後、改めてご連絡いたしますので、短い間ですがどうぞよろしくお願いいたします。';
       }
       return 'このたびは購入させていただきました。決済手続きは完了しております。\nお取引終了までどうぞよろしくお願いいたします。';
     }

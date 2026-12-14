@@ -19,7 +19,7 @@
   const SHORT_COND_MAP = {
     '新品、未使用': '新品',
     '未使用に近い': '未使用に近い',
-    '目立った傷や汚れなし': '傷なし',
+    '目立った傷や汚れなし': '目立つ傷なし',
     'やや傷や汚れあり': 'やや傷あり',
     '傷や汚れあり': '傷あり'
   };
@@ -117,7 +117,7 @@
       tradeRole: 'seller',
       sellerScene: 'seller_thanks',
       buyerScene: 'buyer_greeting',
-      tradeEta: '1〜2日以内',
+      tradeEta: '',
       sellerReviewStyle: 'polite',
       buyerPaymentType: 'paid',
       buyerReviewStyle: 'packing',
@@ -379,20 +379,27 @@
     function buildStickySummary() {
       if (state.activeTab === 'desc') {
         const shortCat = SHORT_CAT_MAP[state.categoryId] || '洋服';
-        const parts = [shortCat];
+        const parts = [];
         if (state.itemCondition && SHORT_COND_MAP[state.itemCondition]) {
           parts.push(SHORT_COND_MAP[state.itemCondition]);
-        }
-        let chipCount = 0;
-        for (const id of state.chips) {
-          if (SHORT_CHIP_MAP[id] && chipCount < 2) {
-            parts.push(SHORT_CHIP_MAP[id]);
-            chipCount += 1;
-          }
         }
         const shortShip = formatShortShipping(state.shippingId);
         if (shortShip) {
           parts.push(shortShip);
+        }
+        const activeChips = new Set(state.chips);
+        for (const id of ['price_ok', 'price_ng', 'ship_24h', 'anonymous']) {
+          if (activeChips.has(id) && SHORT_CHIP_MAP[id]) {
+            parts.push(SHORT_CHIP_MAP[id]);
+          }
+        }
+        parts.push(shortCat);
+        let savedCount = 0;
+        for (const id of ['instant_buy', 'no_smoke', 'no_pet', 'waterproof']) {
+          if (activeChips.has(id) && SHORT_CHIP_MAP[id] && savedCount < 2) {
+            parts.push(SHORT_CHIP_MAP[id]);
+            savedCount += 1;
+          }
         }
         if (parts.length === 1) {
           return `${shortCat}・基本文（未選択）`;
@@ -421,7 +428,7 @@
         if (sc.id === 'seller_shipped') {
           const shortShip = formatShortShipping(state.shippingId);
           if (shortShip) detail = `${sc.label}（${shortShip}）`;
-        } else if (sc.id === 'seller_thanks' || sc.id === 'seller_delay') {
+        } else if ((sc.id === 'seller_thanks' || sc.id === 'seller_delay') && state.tradeEta) {
           detail = `${sc.label}（${state.tradeEta}）`;
         }
       }
@@ -462,10 +469,32 @@
       if (!elPreviewTextarea || typeof elPreviewTextarea.scrollHeight !== 'number') return;
       const isDesktop = typeof global.innerWidth === 'number' && global.innerWidth >= 1024;
       const minH = isDesktop ? 300 : 124;
+      const prevHeight = typeof elPreviewTextarea.offsetHeight === 'number' ? elPreviewTextarea.offsetHeight : 0;
+      const shouldCompensate =
+        !isDesktop &&
+        prevHeight > 0 &&
+        typeof global.scrollY === 'number' &&
+        global.scrollY > 0 &&
+        typeof global.scrollBy === 'function' &&
+        elPreviewCard &&
+        typeof elPreviewCard.getBoundingClientRect === 'function' &&
+        elPreviewCard.getBoundingClientRect().top < 0;
+
       elPreviewTextarea.style.height = 'auto';
       const h = elPreviewTextarea.scrollHeight;
       if (h > 0) {
-        elPreviewTextarea.style.height = `${Math.max(minH, h + 4)}px`;
+        const nextHeight = Math.max(minH, h + 4);
+        elPreviewTextarea.style.height = `${nextHeight}px`;
+        if (shouldCompensate) {
+          const actualHeight =
+            typeof elPreviewTextarea.offsetHeight === 'number'
+              ? elPreviewTextarea.offsetHeight
+              : nextHeight;
+          const delta = actualHeight - prevHeight;
+          if (delta !== 0) {
+            global.scrollBy(0, delta);
+          }
+        }
       }
     }
 
@@ -1102,7 +1131,7 @@
       if (state.tradeRole === 'seller') {
         if (state.sellerScene === 'seller_thanks' || state.sellerScene === 'seller_delay') {
           const wrap = createEl('div', { className: 'dynamic-field-box' });
-          wrap.appendChild(createEl('span', { className: 'sub-label', text: '発送予定の目安' }));
+          wrap.appendChild(createEl('span', { className: 'sub-label', text: '発送予定の目安（任意・再タップで解除）' }));
           const grid = createEl('div', { className: 'pill-grid' });
           for (const eta of DATA.ETA_OPTIONS) {
             const active = eta === state.tradeEta;
@@ -1112,7 +1141,7 @@
               attrs: { type: 'button', 'aria-pressed': String(active) }
             });
             btn.addEventListener('click', () => {
-              state.tradeEta = eta;
+              state.tradeEta = active ? '' : eta;
               renderTradeDynamicFields();
               refreshPreviewFromState();
             });
@@ -1342,7 +1371,7 @@
             tradeRole: 'seller',
             sellerScene: 'seller_thanks',
             buyerScene: 'buyer_greeting',
-            tradeEta: '1〜2日以内',
+            tradeEta: '',
             shippingId: '',
             sellerReviewStyle: 'polite',
             buyerPaymentType: 'paid',

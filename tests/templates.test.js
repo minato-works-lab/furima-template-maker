@@ -122,8 +122,22 @@ test('generateReply: generates all 8 scenes x 3 tones = 24 combinations cleanly 
   assert.equal(noReason.includes('出品したばかり'), false);
 });
 
-test('generateTradeMessage: supports all seller & buyer scenes and dynamic bindings', () => {
+test('generateTradeMessage: supports safe unselected ETA default, natural wording without 「」, and buyer scenes', () => {
   const DATA = loadTemplates();
+
+  // Safe default when tradeEta is empty -> zero day promise, no 「」
+  const safeThanks = DATA.generateTradeMessage({ tradeRole: 'seller', sellerScene: 'seller_thanks' });
+  assert.equal(
+    safeThanks,
+    'このたびはご購入いただき、ありがとうございます。\n発送の準備を進めてまいります。\nお取引終了まで、どうぞよろしくお願いいたします。'
+  );
+  assert.equal(safeThanks.includes('1〜2日以内'), false);
+  assert.equal(safeThanks.includes('「'), false);
+
+  const safeDelay = DATA.generateTradeMessage({ tradeRole: 'seller', sellerScene: 'seller_delay' });
+  assert.ok(safeDelay.includes('現在発送に向けて準備を進めております'));
+  assert.equal(safeDelay.includes('1〜2日以内'), false);
+  assert.equal(safeDelay.includes('「'), false);
 
   for (const sc of DATA.SELLER_SCENES) {
     const out = DATA.generateTradeMessage({
@@ -135,9 +149,12 @@ test('generateTradeMessage: supports all seller & buyer scenes and dynamic bindi
     });
     assert.ok(out.length > 20);
     assert.equal(out.includes('undefined'), false);
-    if (sc.id === 'seller_thanks' || sc.id === 'seller_delay') assert.ok(out.includes('本日中'));
+    assert.equal(out.includes('「'), false);
+    assert.equal(out.includes('」'), false);
+    if (sc.id === 'seller_thanks') assert.ok(out.includes('発送は本日中を予定しております'));
+    if (sc.id === 'seller_delay') assert.ok(out.includes('現在本日中の発送に向けて'));
     if (sc.id === 'seller_shipped') {
-      assert.ok(out.includes('ネコポス'));
+      assert.ok(out.includes('先ほどネコポスにて発送手続きを完了いたしました'));
       assert.ok(out.includes('1〜2日程度'));
     }
   }
@@ -151,7 +168,8 @@ test('generateTradeMessage: supports all seller & buyer scenes and dynamic bindi
     });
     assert.ok(out.length > 20);
     assert.equal(out.includes('undefined'), false);
-    if (sc.id === 'buyer_greeting') assert.ok(out.includes('コンビニ／ATM'));
+    assert.equal(out.includes('「'), false);
+    if (sc.id === 'buyer_greeting') assert.ok(out.includes('本日〜明日中に完了予定'));
     if (sc.id === 'buyer_review') assert.ok(out.includes('迅速'));
   }
 });

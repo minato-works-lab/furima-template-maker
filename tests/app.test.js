@@ -14,6 +14,7 @@ function createAppSandbox(options = {}) {
   const docListeners = new Map();
   const dataLayer = [];
   let copiedText = null;
+  const scrollDeltas = [];
   let observerCallback = null;
 
   class ClassListMock {
@@ -220,6 +221,12 @@ function createAppSandbox(options = {}) {
     document: documentMock,
     URLSearchParams,
     location: { search },
+    innerWidth: 375,
+    scrollY: 0,
+    scrollBy: (dx, dy) => {
+      scrollDeltas.push({ dx, dy });
+      windowMock.scrollY += dy;
+    },
     dataLayer,
     navigator: {
       clipboard: {
@@ -257,6 +264,8 @@ function createAppSandbox(options = {}) {
     faqPanel1,
     dataLayer,
     storage: initialStorage,
+    windowMock,
+    scrollDeltas,
     getCopiedText: () => copiedText,
     triggerObserver: (isIntersecting, top = 0) => {
       if (observerCallback) {
@@ -409,7 +418,8 @@ test('app.js: sticky bar toggles on IntersectionObserver with selection summary 
   sb.triggerObserver(false, -300);
   assert.equal(bar.classList.contains('is-hidden'), false);
   assert.equal(bar.getAttribute('aria-hidden'), 'false');
-  assert.ok(bar.textContent.includes('洋服・傷なし・ネコポス'));
+  assert.ok(bar.textContent.includes('目立つ傷なし・ネコポス・洋服'));
+  assert.equal(bar.textContent.includes('・傷なし'), false);
   assert.ok(bar.textContent.includes('/ 1,000文字'));
   assert.ok(bar.textContent.includes('文章 ↑'));
 
@@ -484,4 +494,46 @@ test('app.js: honest defaults, thanks_comment default, 1,000-char over-limit cop
   const preset300 = presets.find((b) => b.getAttribute('data-bundle-preset') === '300');
   preset300.dispatch('click');
   assert.ok(textarea.value.includes('300円お値引き'));
+
+  // Switch to trade tab -> defaults safely without day promise; tapping ETA toggles ON/OFF
+  sb.mainTabs[2].dispatch('click');
+  assert.equal(
+    textarea.value,
+    'このたびはご購入いただき、ありがとうございます。\n発送の準備を進めてまいります。\nお取引終了まで、どうぞよろしくお願いいたします。'
+  );
+  assert.equal(textarea.value.includes('1〜2日以内'), false);
+  const etaPills = sb.byId.get('trade-dynamic-fields').children[0].children[1].children;
+  etaPills[0].dispatch('click'); // 本日中 ON
+  assert.ok(textarea.value.includes('発送は本日中を予定しております'));
+  sb.byId.get('trade-dynamic-fields').children[0].children[1].children[0].dispatch('click'); // toggle OFF
+  assert.equal(textarea.value.includes('本日中'), false);
+});
+
+test('app.js: mobile autoResizeTextarea compensates scroll position when preview grows off-screen', () => {
+  const sb = createAppSandbox();
+  const textarea = sb.byId.get('preview-textarea');
+  const previewCard = sb.byId.get('preview-card');
+
+  let currentHeight = 260;
+  textarea.style = {};
+  Object.defineProperty(textarea, 'offsetHeight', {
+    configurable: true,
+    get: () => {
+      if (textarea.style.height && textarea.style.height.endsWith('px')) {
+        currentHeight = parseInt(textarea.style.height, 10);
+      }
+      return currentHeight;
+    }
+  });
+  Object.defineProperty(textarea, 'scrollHeight', {
+    configurable: true,
+    get: () => (textarea.value.includes('目立った傷や汚れなし') ? 320 : 256)
+  });
+  previewCard.getBoundingClientRect = () => ({ top: -180 });
+  sb.windowMock.scrollY = 400;
+
+  // Clicking condition increases height from 260 to 324 (+64) -> triggers scrollBy(0, +64)
+  sb.byId.get('condition-pills').children[2].dispatch('click');
+  assert.equal(sb.scrollDeltas.length, 1);
+  assert.equal(sb.scrollDeltas[0].dy, 64);
 });
