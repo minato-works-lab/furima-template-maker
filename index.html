@@ -179,11 +179,6 @@
         <!-- Tab 1: Listing Description -->
         <div id="panel-desc" role="tabpanel" aria-labelledby="tab-desc" class="tab-panel">
           <fieldset class="field-group">
-            <legend class="group-label">商品カテゴリ</legend>
-            <div id="category-pills" class="pill-grid"></div>
-          </fieldset>
-
-          <fieldset class="field-group">
             <legend class="group-label">商品の状態（タップで選択・再タップで解除）</legend>
             <div id="condition-pills" class="pill-grid"></div>
           </fieldset>
@@ -211,10 +206,17 @@
 
           <details id="desc-advanced" class="advanced-options">
             <summary class="advanced-summary">
-              <span class="advanced-summary-title">詳細項目・配送方法</span>
-              <span id="advanced-summary-meta" class="advanced-summary-meta">洋服・配送未選択</span>
+              <span class="advanced-summary-text">
+                <span class="advanced-summary-title">サイズ・型番などの詳細／配送方法</span>
+                <span id="advanced-summary-meta" class="advanced-summary-meta">洋服・配送未選択</span>
+              </span>
             </summary>
             <div class="advanced-body">
+              <fieldset class="field-group">
+                <legend class="sub-label">商品カテゴリ（入力欄が変わります）</legend>
+                <div id="category-pills" class="pill-grid"></div>
+              </fieldset>
+
               <div id="category-fields" class="category-fields"></div>
 
               <div class="sub-field">

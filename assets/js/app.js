@@ -104,7 +104,7 @@
       itemName: '',
       itemCondition: '',
       chips: [],
-      categoryFields: {},
+      categoryFieldsByCategory: {},
       shippingId: '',
       extraMemo: '',
       replyTone: 'polite',
@@ -378,7 +378,6 @@
 
     function buildStickySummary() {
       if (state.activeTab === 'desc') {
-        const shortCat = SHORT_CAT_MAP[state.categoryId] || '洋服';
         const parts = [];
         if (state.itemCondition && SHORT_COND_MAP[state.itemCondition]) {
           parts.push(SHORT_COND_MAP[state.itemCondition]);
@@ -393,7 +392,6 @@
             parts.push(SHORT_CHIP_MAP[id]);
           }
         }
-        parts.push(shortCat);
         let savedCount = 0;
         for (const id of ['instant_buy', 'no_smoke', 'no_pet', 'waterproof']) {
           if (activeChips.has(id) && SHORT_CHIP_MAP[id] && savedCount < 2) {
@@ -401,8 +399,8 @@
             savedCount += 1;
           }
         }
-        if (parts.length === 1) {
-          return `${shortCat}・基本文（未選択）`;
+        if (parts.length === 0) {
+          return '基本文（条件未選択）';
         }
         return parts.join('・');
       }
@@ -451,8 +449,27 @@
       return { sceneId: sc.id, label: summary, tone: state.tradeRole };
     }
 
+    function getCategoryFields(catId) {
+      return state.categoryFieldsByCategory[catId] || {};
+    }
+
+    function cloneCategoryFieldsMap(mapObj) {
+      const cloned = {};
+      if (!mapObj || typeof mapObj !== 'object') return cloned;
+      for (const [k, v] of Object.entries(mapObj)) {
+        if (v && typeof v === 'object') {
+          cloned[k] = Object.assign({}, v);
+        }
+      }
+      return cloned;
+    }
+
     function generateCurrentText() {
-      if (state.activeTab === 'desc') return DATA.generateDescription(state);
+      if (state.activeTab === 'desc') {
+        return DATA.generateDescription(
+          Object.assign({}, state, { categoryFields: getCategoryFields(state.categoryId) })
+        );
+      }
       if (state.activeTab === 'reply') return DATA.generateReply(state);
       return DATA.generateTradeMessage(state);
     }
@@ -730,10 +747,14 @@
             'data-field-key': field.key
           }
         });
-        input.value = state.categoryFields[field.key] || '';
+        const currentFields = getCategoryFields(cat.id);
+        input.value = currentFields[field.key] || '';
         bindFocusSelectAll(input, false);
         input.addEventListener('input', () => {
-          state.categoryFields[field.key] = input.value;
+          if (!state.categoryFieldsByCategory[cat.id]) {
+            state.categoryFieldsByCategory[cat.id] = {};
+          }
+          state.categoryFieldsByCategory[cat.id][field.key] = input.value;
           refreshPreviewFromState();
         });
         wrap.appendChild(input);
@@ -1341,7 +1362,7 @@
       elResetBtn.addEventListener('click', () => {
         const snapshot = Object.assign({}, state, {
           chips: [...state.chips],
-          categoryFields: Object.assign({}, state.categoryFields)
+          categoryFieldsByCategory: cloneCategoryFieldsMap(state.categoryFieldsByCategory)
         });
         if (state.activeTab === 'desc') {
           Object.assign(state, {
@@ -1349,7 +1370,7 @@
             itemName: '',
             itemCondition: '',
             chips: [],
-            categoryFields: {},
+            categoryFieldsByCategory: {},
             shippingId: '',
             extraMemo: '',
             isManualEdited: false,
@@ -1383,7 +1404,7 @@
         showToast('条件をリセットしました', () => {
           Object.assign(state, snapshot, {
             chips: [...snapshot.chips],
-            categoryFields: Object.assign({}, snapshot.categoryFields)
+            categoryFieldsByCategory: cloneCategoryFieldsMap(snapshot.categoryFieldsByCategory)
           });
           renderAll();
           showToast('元の条件に戻しました');

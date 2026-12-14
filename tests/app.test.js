@@ -418,7 +418,8 @@ test('app.js: sticky bar toggles on IntersectionObserver with selection summary 
   sb.triggerObserver(false, -300);
   assert.equal(bar.classList.contains('is-hidden'), false);
   assert.equal(bar.getAttribute('aria-hidden'), 'false');
-  assert.ok(bar.textContent.includes('目立つ傷なし・ネコポス・洋服'));
+  assert.ok(bar.textContent.includes('目立つ傷なし・ネコポス'));
+  assert.equal(bar.textContent.includes('洋服'), false, 'sticky summary should omit category');
   assert.equal(bar.textContent.includes('・傷なし'), false);
   assert.ok(bar.textContent.includes('/ 1,000文字'));
   assert.ok(bar.textContent.includes('文章 ↑'));
@@ -536,4 +537,46 @@ test('app.js: mobile autoResizeTextarea compensates scroll position when preview
   sb.byId.get('condition-pills').children[2].dispatch('click');
   assert.equal(sb.scrollDeltas.length, 1);
   assert.equal(sb.scrollDeltas[0].dy, 64);
+});
+
+test('app.js: isolates per-category fields on switch, restores when returning, and persists categoryId', () => {
+  const sb = createAppSandbox();
+  const textarea = sb.byId.get('preview-textarea');
+  const getCatBtn = (id) => sb.byId.get('category-pills').children.find((b) => b.getAttribute('data-category') === id);
+
+  // Under fashion: enter brand & size
+  const brandFashion = sb.byId.get('cat-field-brand');
+  const sizeFashion = sb.byId.get('cat-field-size');
+  brandFashion.value = 'UNIQLO';
+  brandFashion.dispatch('input');
+  sizeFashion.value = 'Mサイズ';
+  sizeFashion.dispatch('input');
+  assert.ok(textarea.value.includes('・ブランド名：UNIQLO'));
+  assert.ok(textarea.value.includes('・サイズ（表記・平置き目安）：Mサイズ'));
+
+  // Switch to gadget: fashion inputs must NOT appear
+  getCatBtn('gadget').dispatch('click');
+  assert.equal(textarea.value.includes('UNIQLO'), false);
+  assert.equal(textarea.value.includes('Mサイズ'), false);
+  assert.equal(sb.byId.get('advanced-summary-meta').textContent, '家電・配送未選択');
+
+  // Switch to cosme_goods (shares 'brand' key): fashion brand must NOT leak into cosme_goods
+  getCatBtn('cosme_goods').dispatch('click');
+  assert.equal(sb.byId.get('cat-field-brand').value, '');
+  assert.equal(textarea.value.includes('UNIQLO'), false);
+
+  // Switch back to fashion: previously entered UNIQLO & Mサイズ restore cleanly
+  getCatBtn('fashion').dispatch('click');
+  assert.equal(sb.byId.get('cat-field-brand').value, 'UNIQLO');
+  assert.equal(sb.byId.get('cat-field-size').value, 'Mサイズ');
+  assert.ok(textarea.value.includes('・ブランド名：UNIQLO'));
+  assert.ok(textarea.value.includes('・サイズ（表記・平置き目安）：Mサイズ'));
+
+  // CategoryId persists when savePrefs is enabled (even while shipping stays unselected)
+  getCatBtn('gadget').dispatch('click');
+  const saveToggle = sb.byId.get('opt-save-prefs');
+  saveToggle.checked = true;
+  saveToggle.dispatch('change');
+  const saved = JSON.parse(sb.storage.get(sb.app.STORAGE_KEY));
+  assert.equal(saved.categoryId, 'gadget');
 });
