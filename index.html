@@ -100,7 +100,7 @@
             "name": "入力した商品名や条件は保存・外部送信されますか？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "文章の生成・編集処理はすべてお使いのブラウザ内で行われ、入力した文面を当サイトの独自サーバーへ送信することはありません。初期設定では条件も保存されず、「入力条件を保存する」をONにした場合のみカテゴリ等の設定をこの端末内（localStorage）に保存します。"
+              "text": "文章の生成・編集処理はすべてお使いのブラウザ内で行われ、入力した文面を当サイトの独自サーバーへ送信することはありません。初期設定では条件も保存されず、「いつもの条件を保存（この端末内）」をONにした場合のみ喫煙者・ペット・梱包・即購入・カテゴリをこの端末内（localStorage）に保存します（商品の状態や配送方法は保存しません）。"
             }
           }
         ]
@@ -137,8 +137,6 @@
   </header>
 
   <main class="container main-content">
-    <p class="tool-premise">出品文・返信・取引文をワンタップで作成</p>
-
     <!-- Main 3 Tabs -->
     <div id="main-tabs" class="mode-tabs mode-tabs-3" role="tablist" aria-label="作成する文章の種類">
       <button type="button" role="tab" id="tab-desc" data-tab="desc" aria-controls="panel-desc" aria-selected="true" class="mode-btn tab-active">商品説明文</button>
@@ -147,7 +145,10 @@
     </div>
 
     <div class="workspace-grid">
-      <!-- Output Preview Workspace (First on mobile for instant copy) -->
+      <!-- Quick Scene Picker (Active on Reply / Trade tabs above preview) -->
+      <section id="quick-scene-bar" class="quick-scene-bar" aria-label="場面の選択" hidden></section>
+
+      <!-- Output Preview Workspace (First on mobile for safe full-text check & copy) -->
       <div class="workspace-results">
         <section id="preview-card" class="preview-card" aria-label="生成された文章プレビュー">
           <div class="preview-header-bar">
@@ -155,24 +156,21 @@
             <span id="char-count-badge" class="char-count-badge">0 / 1,000文字</span>
           </div>
 
+          <div id="saved-restored-badge" class="saved-restored-badge" hidden>保存した条件を反映中</div>
+
           <div id="manual-edit-row" class="manual-edit-row" hidden>
             <span class="manual-edit-badge">手動編集中</span>
             <button id="reapply-template-btn" type="button" class="reset-btn">テンプレートに戻す</button>
           </div>
 
           <label for="preview-textarea" class="sr-only">生成されたテンプレート文章（直接編集できます）</label>
-          <textarea id="preview-textarea" class="preview-textarea" rows="13" spellcheck="false"></textarea>
+          <textarea id="preview-textarea" class="preview-textarea" rows="6" spellcheck="false"></textarea>
 
           <div id="char-limit-notice" class="char-limit-notice" role="status" aria-live="polite" hidden></div>
 
           <div class="preview-actions">
             <button id="copy-btn" type="button" class="copy-primary-btn">ワンタップでコピー</button>
-            <button id="reset-btn" type="button" class="reset-btn">条件をリセット</button>
           </div>
-
-          <p class="privacy-note">
-            生成・編集はブラウザ内で行います。詳しくは<a href="https://minato-works-lab.github.io/privacy.html" class="calc-basis-link">プライバシーポリシー</a>をご確認ください。
-          </p>
         </section>
       </div>
 
@@ -186,7 +184,7 @@
           </fieldset>
 
           <fieldset class="field-group">
-            <legend class="group-label">商品の状態</legend>
+            <legend class="group-label">商品の状態（タップで選択・再タップで解除）</legend>
             <div id="condition-pills" class="pill-grid"></div>
           </fieldset>
 
@@ -194,6 +192,17 @@
             <legend class="group-label">保管・取引条件チップ（タップでON/OFF）</legend>
             <div id="condition-chips" class="chip-grid"></div>
           </fieldset>
+
+          <div class="options-bar options-bar-inline">
+            <label class="toggle-pill" for="opt-save-prefs">
+              <input id="opt-save-prefs" type="checkbox" class="toggle-input" />
+              <span class="toggle-switch" aria-hidden="true"></span>
+              <span class="toggle-text-group">
+                <span class="toggle-title">いつもの条件を保存（この端末内）</span>
+                <span class="toggle-help">この端末内（ブラウザ）のみに保存。喫煙者・ペット・梱包・即購入・カテゴリのみ対象（状態・配送は毎回未選択）</span>
+              </span>
+            </label>
+          </div>
 
           <fieldset class="field-group">
             <label for="input-item-name" class="group-label">商品名・タイトル（任意・未入力でも自然な文になります）</label>
@@ -203,7 +212,7 @@
           <details id="desc-advanced" class="advanced-options">
             <summary class="advanced-summary">
               <span class="advanced-summary-title">詳細項目・配送方法</span>
-              <span id="advanced-summary-meta" class="advanced-summary-meta">洋服・ネコポス</span>
+              <span id="advanced-summary-meta" class="advanced-summary-meta">洋服・配送未選択</span>
             </summary>
             <div class="advanced-body">
               <div id="category-fields" class="category-fields"></div>
@@ -221,16 +230,6 @@
                 <textarea id="input-extra-memo" class="text-input textarea-sm" rows="2" placeholder="例：小さく折りたたんで発送するため、畳みジワはご了承ください。" maxlength="300"></textarea>
               </div>
 
-              <div class="options-bar">
-                <label class="toggle-pill" for="opt-save-prefs">
-                  <input id="opt-save-prefs" type="checkbox" class="toggle-input" />
-                  <span class="toggle-switch" aria-hidden="true"></span>
-                  <span class="toggle-text-group">
-                    <span class="toggle-title">入力条件を保存する</span>
-                    <span class="toggle-help">この端末内（ブラウザ）のみに保存</span>
-                  </span>
-                </label>
-              </div>
               <button id="close-advanced-btn" type="button" class="advanced-close-btn">詳細条件を閉じる</button>
             </div>
           </details>
@@ -243,30 +242,23 @@
             <div id="reply-tones" class="mode-tabs mode-tabs-3"></div>
           </fieldset>
 
-          <fieldset class="field-group">
-            <legend class="group-label">対応シーン（7種類）</legend>
-            <div id="reply-scenes" class="pill-grid pill-grid-2"></div>
-          </fieldset>
-
           <div id="reply-dynamic-fields"></div>
         </div>
 
         <!-- Tab 3: Trade & Review Messages -->
         <div id="panel-trade" role="tabpanel" aria-labelledby="tab-trade" class="tab-panel" hidden>
-          <fieldset class="field-group">
-            <legend class="group-label">あなたの立場</legend>
-            <div id="trade-roles" class="mode-tabs mode-tabs-2"></div>
-          </fieldset>
-
-          <fieldset class="field-group">
-            <legend class="group-label">メッセージの種類</legend>
-            <div id="trade-scenes" class="pill-grid pill-grid-2"></div>
-          </fieldset>
-
           <div id="trade-dynamic-fields"></div>
+        </div>
+
+        <div class="input-footer-actions">
+          <button id="reset-btn" type="button" class="reset-btn">このタブの条件をリセット</button>
         </div>
       </section>
     </div>
+
+    <p class="privacy-note">
+      生成・編集はブラウザ内で行います。詳しくは<a href="https://minato-works-lab.github.io/privacy.html" class="calc-basis-link">プライバシーポリシー</a>をご確認ください。
+    </p>
 
     <!-- SEO Practical Guides -->
     <section class="content-section" aria-label="売れやすい商品説明文のコツ3選">
@@ -356,7 +348,7 @@
             <span class="chevron-icon" aria-hidden="true"></span>
           </button>
           <div id="faq-panel-6" class="faq-panel" hidden>
-            <p>文章の生成・編集処理はすべてお使いのブラウザ内で行われ、入力した文面を当サイトの独自サーバーへ送信することはありません。初期設定では条件も保存されず、「入力条件を保存する」をONにした場合のみカテゴリ等の設定をこの端末内（localStorage）に保存します。</p>
+            <p>文章の生成・編集処理はすべてお使いのブラウザ内で行われ、入力した文面を当サイトの独自サーバーへ送信することはありません。初期設定では条件も保存されず、「いつもの条件を保存（この端末内）」をONにした場合のみ喫煙者・ペット・梱包・即購入・カテゴリをこの端末内（localStorage）に保存します（商品の状態や配送方法は保存しません）。</p>
           </div>
         </div>
       </div>

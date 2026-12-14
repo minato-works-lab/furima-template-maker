@@ -64,15 +64,17 @@
   ]);
 
   const CONDITION_CHIPS = Object.freeze([
-    Object.freeze({ id: 'instant_buy', label: '即購入OK', defaultOn: true, exclusiveWith: null }),
-    Object.freeze({ id: 'anonymous', label: '匿名配送', defaultOn: true, exclusiveWith: null }),
+    Object.freeze({ id: 'instant_buy', label: '即購入OK', defaultOn: false, exclusiveWith: null }),
+    Object.freeze({ id: 'anonymous', label: '匿名配送', defaultOn: false, exclusiveWith: null }),
     Object.freeze({ id: 'ship_24h', label: '24時間以内発送', defaultOn: false, exclusiveWith: null }),
-    Object.freeze({ id: 'no_smoke', label: '喫煙者なし', defaultOn: true, exclusiveWith: null }),
-    Object.freeze({ id: 'no_pet', label: 'ペットなし', defaultOn: true, exclusiveWith: null }),
-    Object.freeze({ id: 'waterproof', label: '防水梱包', defaultOn: true, exclusiveWith: null }),
+    Object.freeze({ id: 'no_smoke', label: '喫煙者なし', defaultOn: false, exclusiveWith: null }),
+    Object.freeze({ id: 'no_pet', label: 'ペットなし', defaultOn: false, exclusiveWith: null }),
+    Object.freeze({ id: 'waterproof', label: '防水梱包', defaultOn: false, exclusiveWith: null }),
     Object.freeze({ id: 'price_ok', label: '値下げ交渉可', defaultOn: false, exclusiveWith: 'price_ng' }),
     Object.freeze({ id: 'price_ng', label: '値下げ不可', defaultOn: false, exclusiveWith: 'price_ok' })
   ]);
+
+  const SAFE_PERSIST_CHIP_IDS = Object.freeze(['no_smoke', 'no_pet', 'waterproof', 'instant_buy']);
 
   // Method IDs synchronized with furima-shipping-calc & furima-profit-calc
   const SHIPPING_METHODS = Object.freeze([
@@ -94,6 +96,7 @@
   ]);
 
   const REPLY_SCENES = Object.freeze([
+    Object.freeze({ id: 'thanks_comment', label: 'コメントのお礼', fields: Object.freeze([]) }),
     Object.freeze({ id: 'decline_discount', label: '値下げ交渉を断る', fields: Object.freeze(['declineReason']) }),
     Object.freeze({ id: 'accept_discount', label: '値下げを承諾する', fields: Object.freeze(['acceptPrice']) }),
     Object.freeze({ id: 'counter_offer', label: '希望額との間を提案', fields: Object.freeze(['counterPrice']) }),
@@ -175,12 +178,12 @@
     const itemName = String(safeState.itemName || '').trim();
     const condition = ITEM_CONDITIONS.includes(safeState.itemCondition)
       ? safeState.itemCondition
-      : ITEM_CONDITIONS[2];
+      : '';
     const chips = new Set(Array.isArray(safeState.chips) ? safeState.chips : []);
     const customFields = safeState.categoryFields && typeof safeState.categoryFields === 'object'
       ? safeState.categoryFields
       : {};
-    const shipping = SHIPPING_MAP.get(safeState.shippingId) || SHIPPING_METHODS[1];
+    const shipping = safeState.shippingId ? (SHIPPING_MAP.get(safeState.shippingId) || null) : null;
     const extraMemo = String(safeState.extraMemo || '').trim();
 
     const lines = [];
@@ -197,17 +200,23 @@
         detailLines.push(`・${f.label}：${val}`);
       }
     }
-    detailLines.push(`・商品の状態：${condition}`);
-
-    lines.push('');
-    lines.push('■ 商品情報');
-    lines.push(detailLines.join('\n'));
+    if (condition) {
+      detailLines.push(`・商品の状態：${condition}`);
+    }
 
     const envNotes = [];
     if (chips.has('no_smoke')) envNotes.push('喫煙者なし');
     if (chips.has('no_pet')) envNotes.push('ペットなし');
     if (envNotes.length > 0) {
-      lines.push(`・保管環境：${envNotes.join('／')}の環境で保管しています。`);
+      detailLines.push(`・保管環境：${envNotes.join('／')}の環境で保管しています。`);
+    }
+
+    lines.push('');
+    lines.push('■ 商品情報');
+    if (detailLines.length > 0) {
+      lines.push(detailLines.join('\n'));
+    } else {
+      lines.push('詳細は写真をご確認ください。');
     }
 
     lines.push('');
@@ -216,11 +225,25 @@
     if (chips.has('waterproof')) {
       packNotes.push('水濡れ対策のOPP袋・緩衝材で丁寧に梱包して発送します。');
     } else {
-      packNotes.push('破損や汚れのないよう丁寧に梱包して発送します。');
+      packNotes.push('丁寧に梱包して発送します。');
     }
-    const shipTiming = chips.has('ship_24h') ? 'ご購入後24時間以内' : 'ご購入後1〜2日以内';
-    const anonText = chips.has('anonymous') && !shipping.label.includes('匿名') ? '（匿名配送）' : '';
-    packNotes.push(`発送方法：${shipping.label}${anonText}／${shipTiming}に発送予定です。`);
+
+    let methodPart = '';
+    if (shipping) {
+      const anonSuffix = chips.has('anonymous') && !shipping.label.includes('匿名') ? '（匿名配送）' : '';
+      methodPart = `${shipping.label}${anonSuffix}`;
+    } else if (chips.has('anonymous')) {
+      methodPart = '匿名配送';
+    }
+    const timingPart = chips.has('ship_24h') ? 'ご購入後24時間以内に発送予定です。' : '';
+
+    if (methodPart && timingPart) {
+      packNotes.push(`発送方法：${methodPart}／${timingPart}`);
+    } else if (methodPart) {
+      packNotes.push(`発送方法：${methodPart}で発送予定です。`);
+    } else if (timingPart) {
+      packNotes.push(timingPart);
+    }
     lines.push(packNotes.join('\n'));
 
     if (extraMemo) {
@@ -234,13 +257,14 @@
     const closingNotes = [];
     if (chips.has('instant_buy')) {
       closingNotes.push('・コメントなしの即購入OKです。');
-    } else {
-      closingNotes.push('・購入前に一言コメントをいただけますと幸いです。');
     }
     if (chips.has('price_ok')) {
       closingNotes.push('・お値下げのご相談も常識の範囲内で承りますので、ご希望金額をお知らせください。');
     } else if (chips.has('price_ng')) {
       closingNotes.push('・恐れ入りますが、現時点でお値下げ交渉はご遠慮いただいております。');
+    }
+    if (closingNotes.length === 0) {
+      closingNotes.push('ご不明な点がありましたら、お気軽にコメントください。');
     }
     lines.push(closingNotes.join('\n'));
     lines.push('');
@@ -251,32 +275,40 @@
 
   function generateReply(state) {
     const safeState = state || {};
-    const sceneId = safeState.replyScene || 'decline_discount';
+    const sceneId = safeState.replyScene || 'thanks_comment';
     const tone = ['polite', 'soft', 'firm'].includes(safeState.replyTone)
       ? safeState.replyTone
       : 'polite';
-    const reasonObj = DECLINE_REASON_MAP.get(safeState.declineReason) || DECLINE_REASONS[0];
+    const reasonObj = safeState.declineReason
+      ? (DECLINE_REASON_MAP.get(safeState.declineReason) || null)
+      : null;
+    const reasonPrefix = reasonObj ? reasonObj.phrase : '';
     const acceptPriceText = formatYenText(safeState.acceptPrice, '');
     const counterPriceText = formatYenText(safeState.counterPrice, '');
     const bundleAmountText = formatYenText(safeState.bundleAmount, '');
     const answerDetail = String(safeState.questionAnswer || '').trim();
 
     const templates = {
+      thanks_comment: {
+        polite: 'コメントありがとうございます。\nご検討いただけますと幸いです。',
+        soft: 'コメントありがとうございます！\nよろしければぜひご検討ください。',
+        firm: 'コメントありがとうございます。ご検討よろしくお願いいたします。'
+      },
       decline_discount: {
-        polite: `コメントありがとうございます。\n恐れ入りますが、${reasonObj.phrase}現在のお値下げは難しい状況です。\nご希望に添えず申し訳ございませんが、現在の価格にてご検討いただけますと幸いです。`,
-        soft: `コメントありがとうございます！せっかくお声がけいただいたのですが、${reasonObj.phrase}もう少し今の価格で様子を見たいと考えております。\nご希望に添えずすみませんが、よろしければ引き続きご検討ください。`,
-        firm: `コメントありがとうございます。\n申し訳ありませんが、${reasonObj.phrase}お値下げはいたしかねます。現在の価格にてご検討ください。`
+        polite: `コメントありがとうございます。\n恐れ入りますが、${reasonPrefix}現在のお値下げは難しい状況です。\nご希望に添えず申し訳ございませんが、現在の価格にてご検討いただけますと幸いです。`,
+        soft: `コメントありがとうございます！せっかくお声がけいただいたのですが、${reasonPrefix}もう少し今の価格で様子を見たいと考えております。\nご希望に添えずすみませんが、よろしければ引き続きご検討ください。`,
+        firm: `コメントありがとうございます。\n申し訳ありませんが、${reasonPrefix}現在お値下げはいたしかねます。現在の価格にてご検討ください。`
       },
       accept_discount: acceptPriceText
         ? {
-            polite: `コメントありがとうございます。\nご提示いただきました${acceptPriceText}でのお値下げ、承知いたしました。\nただいま価格を変更いたしましたので、お早めにお手続きいただけますと幸いです。どうぞよろしくお願いいたします。`,
-            soft: `コメントありがとうございます！${acceptPriceText}へのお値下げ大丈夫ですよ。\nお値段を変更しましたので、お時間のある際にご購入手続きをお願いいたします！`,
-            firm: `コメントありがとうございます。\n${acceptPriceText}へ価格を変更いたしました。よろしければご購入手続きをお願いいたします。`
+            polite: `コメントありがとうございます。\nご提示いただきました${acceptPriceText}でのお値下げ、承知いたしました。\nこれから価格を変更いたしますので、ご確認のうえお手続きいただけますと幸いです。どうぞよろしくお願いいたします。`,
+            soft: `コメントありがとうございます！${acceptPriceText}へのお値下げ大丈夫ですよ。\nこれからお値段を変更しますので、ご確認のうえご購入手続きをお願いいたします！`,
+            firm: `コメントありがとうございます。\nこれから${acceptPriceText}へ価格を変更いたします。ご確認のうえご購入手続きをお願いいたします。`
           }
         : {
-            polite: `コメントありがとうございます。\nご提示いただきました金額でのお値下げ、承知いたしました。\nただいま価格を変更いたしましたので、お早めにお手続きいただけますと幸いです。どうぞよろしくお願いいたします。`,
-            soft: `コメントありがとうございます！ご希望の金額へのお値下げ大丈夫ですよ。\nお値段を変更しましたので、お時間のある際にご購入手続きをお願いいたします！`,
-            firm: `コメントありがとうございます。\nご希望の価格へ変更いたしました。よろしければご購入手続きをお願いいたします。`
+            polite: `コメントありがとうございます。\nご提示いただきました金額でのお値下げ、承知いたしました。\nこれから価格を変更いたしますので、ご確認のうえお手続きいただけますと幸いです。どうぞよろしくお願いいたします。`,
+            soft: `コメントありがとうございます！ご希望の金額へのお値下げ大丈夫ですよ。\nこれからお値段を変更しますので、ご確認のうえご購入手続きをお願いいたします！`,
+            firm: `コメントありがとうございます。\nこれからご希望の価格へ変更いたします。ご確認のうえご購入手続きをお願いいたします。`
           },
       counter_offer: counterPriceText
         ? {
@@ -323,14 +355,14 @@
       }
     };
 
-    const sceneSet = templates[sceneId] || templates.decline_discount;
+    const sceneSet = templates[sceneId] || templates.thanks_comment;
     return sceneSet[tone] || sceneSet.polite;
   }
 
   function generateTradeMessage(state) {
     const safeState = state || {};
     const role = safeState.tradeRole === 'buyer' ? 'buyer' : 'seller';
-    const shipping = SHIPPING_MAP.get(safeState.shippingId) || SHIPPING_METHODS[1];
+    const shipping = safeState.shippingId ? (SHIPPING_MAP.get(safeState.shippingId) || null) : null;
     const eta = ETA_OPTIONS.includes(safeState.tradeEta) ? safeState.tradeEta : ETA_OPTIONS[2];
 
     if (role === 'seller') {
@@ -341,8 +373,8 @@
         return `このたびはご購入いただき誠にありがとうございます！\n発送は「${eta}」を予定しております。発送が完了しましたら改めてご連絡いたしますので、お取引終了までどうぞよろしくお願いいたします。`;
       }
       if (sceneId === 'seller_shipped') {
-        if (shipping.id === 'undecided') {
-          return `お待たせいたしました！先ほど発送手続きを完了いたしました。\n到着まで通常${shipping.eta}ほどかかります。商品が届きましたらご確認のうえ受取評価をお願いいたします。`;
+        if (!shipping || shipping.id === 'undecided') {
+          return 'お待たせいたしました！先ほど発送手続きを完了いたしました。\n到着まで通常2〜4日程度かかります。商品が届きましたらご確認のうえ受取評価をお願いいたします。';
         }
         return `お待たせいたしました！先ほど「${shipping.label}」にて発送手続きを完了いたしました。\n到着まで通常「${shipping.eta}」ほどかかります。商品が届きましたらご確認のうえ受取評価をお願いいたします。`;
       }
@@ -385,6 +417,7 @@
     CATEGORIES,
     ITEM_CONDITIONS,
     CONDITION_CHIPS,
+    SAFE_PERSIST_CHIP_IDS,
     SHIPPING_METHODS,
     REPLY_TONES,
     REPLY_SCENES,

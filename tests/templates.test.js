@@ -23,11 +23,28 @@ test('templates.js: data structure and frozen exports', () => {
   assert.equal(DATA.CATEGORIES.length, 5);
   assert.equal(DATA.ITEM_CONDITIONS.length, 5);
   assert.equal(DATA.CONDITION_CHIPS.length, 8);
+  assert.equal(DATA.CONDITION_CHIPS.every((c) => c.defaultOn === false), true, 'all chips must default OFF');
+  assert.deepEqual(Array.from(DATA.SAFE_PERSIST_CHIP_IDS), ['no_smoke', 'no_pet', 'waterproof', 'instant_buy']);
   assert.equal(DATA.SHIPPING_METHODS.length, 9);
   assert.equal(DATA.REPLY_TONES.length, 3);
-  assert.equal(DATA.REPLY_SCENES.length, 7);
+  assert.equal(DATA.REPLY_SCENES.length, 8);
+  assert.equal(DATA.REPLY_SCENES[0].id, 'thanks_comment');
   assert.equal(DATA.SELLER_SCENES.length, 4);
   assert.equal(DATA.BUYER_SCENES.length, 2);
+});
+
+test('generateDescription: unselected initial state makes zero unverified claims', () => {
+  const DATA = loadTemplates();
+  const safeOut = DATA.generateDescription({});
+  assert.ok(safeOut.includes('ご覧いただきありがとうございます。'));
+  assert.ok(safeOut.includes('詳細は写真をご確認ください。'));
+  assert.ok(safeOut.includes('丁寧に梱包して発送します。'));
+  assert.ok(safeOut.includes('ご不明な点がありましたら、お気軽にコメントください。'));
+  assert.ok(safeOut.includes('どうぞよろしくお願いいたします。'));
+
+  for (const unverified of ['目立った傷や汚れなし', '喫煙者なし', 'ペットなし', 'ネコポス', '匿名配送', '即購入OK', '1〜2日以内', 'OPP袋']) {
+    assert.equal(safeOut.includes(unverified), false, `default copy must not assert ${unverified}`);
+  }
 });
 
 test('generateDescription: generates clean copy across all 5 categories and chips', () => {
@@ -66,7 +83,7 @@ test('generateDescription: generates clean copy across all 5 categories and chip
   }
 });
 
-test('generateReply: generates all 7 scenes x 3 tones = 21 combinations cleanly', () => {
+test('generateReply: generates all 8 scenes x 3 tones = 24 combinations cleanly with honest commitment wording', () => {
   const DATA = loadTemplates();
   let count = 0;
 
@@ -86,14 +103,23 @@ test('generateReply: generates all 7 scenes x 3 tones = 21 combinations cleanly'
       assert.equal(out.includes('undefined'), false);
       assert.equal(out.includes('NaN'), false);
 
-      if (sc.id === 'accept_discount') assert.ok(out.includes('1,850円'));
+      if (sc.id === 'accept_discount') {
+        assert.ok(out.includes('1,850円'));
+        assert.ok(out.includes('これから'), 'accept_discount must state future price change');
+        assert.equal(out.includes('変更いたしました'), false);
+        assert.equal(out.includes('変更しました'), false);
+      }
       if (sc.id === 'counter_offer') assert.ok(out.includes('2,200円'));
       if (sc.id === 'bundle_discount') assert.ok(out.includes('400円'));
       if (sc.id === 'answer_question') assert.ok(out.includes('着丈65cmです'));
       count += 1;
     }
   }
-  assert.equal(count, 21);
+  assert.equal(count, 24);
+
+  // decline_discount with unselected declineReason omits reason phrase
+  const noReason = DATA.generateReply({ replyScene: 'decline_discount', replyTone: 'polite', declineReason: '' });
+  assert.equal(noReason.includes('出品したばかり'), false);
 });
 
 test('generateTradeMessage: supports all seller & buyer scenes and dynamic bindings', () => {

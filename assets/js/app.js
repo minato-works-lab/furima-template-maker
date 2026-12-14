@@ -3,6 +3,41 @@
 
   const DATA = global.MINATO_TEMPLATE_DATA;
   const STORAGE_KEY = 'minato_template_maker_v1';
+  const SAFE_PERSIST_CHIPS = new Set(
+    DATA && Array.isArray(DATA.SAFE_PERSIST_CHIP_IDS)
+      ? DATA.SAFE_PERSIST_CHIP_IDS
+      : ['no_smoke', 'no_pet', 'waterproof', 'instant_buy']
+  );
+
+  const SHORT_CAT_MAP = {
+    fashion: '洋服',
+    book_game: '本・ゲーム',
+    gadget: '家電',
+    cosme_goods: 'コスメ',
+    general: '汎用'
+  };
+  const SHORT_COND_MAP = {
+    '新品、未使用': '新品',
+    '未使用に近い': '未使用に近い',
+    '目立った傷や汚れなし': '傷なし',
+    'やや傷や汚れあり': 'やや傷あり',
+    '傷や汚れあり': '傷あり'
+  };
+  const SHORT_CHIP_MAP = {
+    instant_buy: '即購入',
+    anonymous: '匿名',
+    ship_24h: '24h発送',
+    no_smoke: '禁煙',
+    no_pet: 'ペット無',
+    waterproof: '防水',
+    price_ok: '値下可',
+    price_ng: '値下不可'
+  };
+  const SHORT_TONE_MAP = {
+    polite: '丁寧',
+    soft: 'やわらか',
+    firm: '簡潔'
+  };
 
   const VALID_CATEGORY_IDS = DATA ? new Set(DATA.CATEGORIES.map((c) => c.id)) : new Set();
   const VALID_SHIPPING_IDS = DATA ? new Set(DATA.SHIPPING_METHODS.map((s) => s.id)) : new Set();
@@ -67,14 +102,14 @@
       activeTab: 'desc',
       categoryId: 'fashion',
       itemName: '',
-      itemCondition: '目立った傷や汚れなし',
-      chips: defaultChips(),
+      itemCondition: '',
+      chips: [],
       categoryFields: {},
-      shippingId: 'nekopos',
+      shippingId: '',
       extraMemo: '',
       replyTone: 'polite',
-      replyScene: 'decline_discount',
-      declineReason: 'just_listed',
+      replyScene: 'thanks_comment',
+      declineReason: '',
       acceptPrice: '',
       counterPrice: '',
       bundleAmount: '',
@@ -87,7 +122,8 @@
       buyerPaymentType: 'paid',
       buyerReviewStyle: 'packing',
       isManualEdited: false,
-      savePrefs: false
+      savePrefs: false,
+      restoredFromSaved: false
     };
   }
 
@@ -127,14 +163,12 @@
       if (!parsed || typeof parsed !== 'object') return null;
       const out = {};
       if (VALID_CATEGORY_IDS.has(parsed.categoryId)) out.categoryId = parsed.categoryId;
-      if (DATA && DATA.ITEM_CONDITIONS.includes(parsed.itemCondition)) out.itemCondition = parsed.itemCondition;
       if (Array.isArray(parsed.chips)) {
-        out.chips = parsed.chips.filter((id) => VALID_CHIP_IDS.has(id));
+        out.chips = parsed.chips.filter((id) => SAFE_PERSIST_CHIPS.has(id));
       }
-      if (VALID_SHIPPING_IDS.has(parsed.shippingId)) out.shippingId = parsed.shippingId;
-      if (VALID_TONE_IDS.has(parsed.replyTone)) out.replyTone = parsed.replyTone;
-      if (parsed.tradeRole === 'seller' || parsed.tradeRole === 'buyer') out.tradeRole = parsed.tradeRole;
+      // Do NOT restore itemCondition or shippingId — these must stay unselected per item
       out.savePrefs = true;
+      out.restoredFromSaved = true;
       return out;
     } catch {
       return null;
@@ -255,17 +289,16 @@
     const elSavePrefs = document.getElementById('opt-save-prefs');
     const elCloseAdvancedBtn = document.getElementById('close-advanced-btn');
 
+    const elQuickSceneBar = document.getElementById('quick-scene-bar');
     const elReplyTones = document.getElementById('reply-tones');
-    const elReplyScenes = document.getElementById('reply-scenes');
     const elReplyDynamicFields = document.getElementById('reply-dynamic-fields');
 
-    const elTradeRoles = document.getElementById('trade-roles');
-    const elTradeScenes = document.getElementById('trade-scenes');
     const elTradeDynamicFields = document.getElementById('trade-dynamic-fields');
 
     const elPreviewCard = document.getElementById('preview-card');
     const elPreviewHeading = document.getElementById('preview-heading');
     const elCharCountBadge = document.getElementById('char-count-badge');
+    const elSavedRestoredBadge = document.getElementById('saved-restored-badge');
     const elCharLimitNotice = document.getElementById('char-limit-notice');
     const elManualEditRow = document.getElementById('manual-edit-row');
     const elReapplyTemplateBtn = document.getElementById('reapply-template-btn');
@@ -298,39 +331,117 @@
         STORAGE_KEY,
         JSON.stringify({
           categoryId: state.categoryId,
-          itemCondition: state.itemCondition,
-          chips: state.chips,
-          shippingId: state.shippingId,
-          replyTone: state.replyTone,
-          tradeRole: state.tradeRole
+          chips: state.chips.filter((id) => SAFE_PERSIST_CHIPS.has(id))
         })
       );
     }
 
-    function showToast(msg) {
+    function showToast(msg, undoHandler) {
       if (!elToast) return;
-      elToast.textContent = msg;
-      elToast.classList.add('is-visible');
+      clearEl(elToast);
+      elToast.appendChild(createEl('span', { className: 'toast-msg', text: msg }));
       if (toastTimer) global.clearTimeout(toastTimer);
+
+      const hasUndo = typeof undoHandler === 'function';
+      if (hasUndo) {
+        const undoBtn = createEl('button', {
+          className: 'toast-undo-btn',
+          text: '元に戻す',
+          attrs: { type: 'button' }
+        });
+        undoBtn.addEventListener('click', () => {
+          if (toastTimer) global.clearTimeout(toastTimer);
+          elToast.classList.remove('is-visible');
+          undoHandler();
+        });
+        elToast.appendChild(undoBtn);
+      }
+
+      elToast.classList.add('is-visible');
       toastTimer = global.setTimeout(() => {
         elToast.classList.remove('is-visible');
-      }, 2200);
+      }, hasUndo ? 6000 : 2200);
+    }
+
+    function formatShortShipping(shipId) {
+      if (!shipId) return '';
+      const ship = DATA.SHIPPING_METHODS.find((s) => s.id === shipId);
+      if (!ship) return '';
+      return ship.label
+        .replace('ゆうパケットポストmini', 'ポストmini')
+        .replace('ゆうパケットポスト', 'ポスト')
+        .replace('ゆうパケットプラス', 'プラス')
+        .replace('宅急便コンパクト', 'コンパクト')
+        .replace(/宅急便・ゆうパック（(\d+)サイズ）/, '$1サイズ')
+        .replace('未定（匿名配送予定）', '配送未定');
+    }
+
+    function buildStickySummary() {
+      if (state.activeTab === 'desc') {
+        const shortCat = SHORT_CAT_MAP[state.categoryId] || '洋服';
+        const parts = [shortCat];
+        if (state.itemCondition && SHORT_COND_MAP[state.itemCondition]) {
+          parts.push(SHORT_COND_MAP[state.itemCondition]);
+        }
+        let chipCount = 0;
+        for (const id of state.chips) {
+          if (SHORT_CHIP_MAP[id] && chipCount < 2) {
+            parts.push(SHORT_CHIP_MAP[id]);
+            chipCount += 1;
+          }
+        }
+        const shortShip = formatShortShipping(state.shippingId);
+        if (shortShip) {
+          parts.push(shortShip);
+        }
+        if (parts.length === 1) {
+          return `${shortCat}・基本文（未選択）`;
+        }
+        return parts.join('・');
+      }
+
+      if (state.activeTab === 'reply') {
+        const sc = REPLY_SCENE_MAP.get(state.replyScene) || DATA.REPLY_SCENES[0];
+        const shortTone = SHORT_TONE_MAP[state.replyTone] || '丁寧';
+        let label = sc.label;
+        if (sc.id === 'accept_discount' || sc.id === 'counter_offer') {
+          const priceKey = sc.id === 'accept_discount' ? state.acceptPrice : state.counterPrice;
+          const priceText = DATA.formatYenText(priceKey, '');
+          if (priceText) label = `${sc.label}（${priceText}）`;
+        }
+        return `${label}・${shortTone}`;
+      }
+
+      const list = state.tradeRole === 'buyer' ? BUYER_SCENE_MAP : SELLER_SCENE_MAP;
+      const key = state.tradeRole === 'buyer' ? state.buyerScene : state.sellerScene;
+      const sc = list.get(key) || (state.tradeRole === 'buyer' ? DATA.BUYER_SCENES[0] : DATA.SELLER_SCENES[0]);
+      const roleShort = state.tradeRole === 'buyer' ? '購入者' : '出品者';
+      let detail = sc.label;
+      if (state.tradeRole === 'seller') {
+        if (sc.id === 'seller_shipped') {
+          const shortShip = formatShortShipping(state.shippingId);
+          if (shortShip) detail = `${sc.label}（${shortShip}）`;
+        } else if (sc.id === 'seller_thanks' || sc.id === 'seller_delay') {
+          detail = `${sc.label}（${state.tradeEta}）`;
+        }
+      }
+      return `${roleShort}・${detail}`;
     }
 
     function getActiveSceneMeta() {
+      const summary = buildStickySummary();
       if (state.activeTab === 'desc') {
         const cat = CATEGORY_MAP.get(state.categoryId) || DATA.CATEGORIES[0];
-        const shortCat = cat.label.split('・')[0];
-        return { sceneId: `desc_${cat.id}`, label: `出品文（${shortCat}）`, tone: 'standard' };
+        return { sceneId: `desc_${cat.id}`, label: summary, tone: 'standard' };
       }
       if (state.activeTab === 'reply') {
         const sc = REPLY_SCENE_MAP.get(state.replyScene) || DATA.REPLY_SCENES[0];
-        return { sceneId: sc.id, label: sc.label, tone: state.replyTone };
+        return { sceneId: sc.id, label: summary, tone: state.replyTone };
       }
       const list = state.tradeRole === 'buyer' ? BUYER_SCENE_MAP : SELLER_SCENE_MAP;
       const key = state.tradeRole === 'buyer' ? state.buyerScene : state.sellerScene;
       const sc = list.get(key) || (state.tradeRole === 'buyer' ? DATA.BUYER_SCENES[0] : DATA.SELLER_SCENES[0]);
-      return { sceneId: sc.id, label: sc.label, tone: state.tradeRole };
+      return { sceneId: sc.id, label: summary, tone: state.tradeRole };
     }
 
     function generateCurrentText() {
@@ -342,16 +453,20 @@
     function updateAdvancedSummary() {
       if (!elAdvancedSummaryMeta) return;
       const cat = CATEGORY_MAP.get(state.categoryId) || DATA.CATEGORIES[0];
-      const ship = DATA.SHIPPING_METHODS.find((s) => s.id === state.shippingId) || DATA.SHIPPING_METHODS[1];
-      const shortCat = cat.label.split('・')[0];
-      const shortShip = ship.label
-        .replace('ゆうパケットポストmini', 'ポストmini')
-        .replace('ゆうパケットポスト', 'ポスト')
-        .replace('ゆうパケットプラス', 'プラス')
-        .replace('宅急便コンパクト', 'コンパクト')
-        .replace(/宅急便・ゆうパック（(\d+)サイズ）/, '$1サイズ')
-        .replace('未定（匿名配送予定）', '配送未定');
+      const shortCat = SHORT_CAT_MAP[cat.id] || cat.label.split('・')[0];
+      const shortShip = formatShortShipping(state.shippingId) || '配送未選択';
       elAdvancedSummaryMeta.textContent = `${shortCat}・${shortShip}`;
+    }
+
+    function autoResizeTextarea() {
+      if (!elPreviewTextarea || typeof elPreviewTextarea.scrollHeight !== 'number') return;
+      const isDesktop = typeof global.innerWidth === 'number' && global.innerWidth >= 1024;
+      const minH = isDesktop ? 300 : 124;
+      elPreviewTextarea.style.height = 'auto';
+      const h = elPreviewTextarea.scrollHeight;
+      if (h > 0) {
+        elPreviewTextarea.style.height = `${Math.max(minH, h + 4)}px`;
+      }
     }
 
     function updateCharAndStickyUI() {
@@ -370,11 +485,20 @@
         elCharCountBadge.classList.toggle('is-over', isOverLimit);
       }
 
+      if (elSavedRestoredBadge) {
+        elSavedRestoredBadge.hidden = !state.restoredFromSaved || state.activeTab !== 'desc';
+      }
+
       if (elCharLimitNotice) {
         elCharLimitNotice.hidden = !isOverLimit;
         elCharLimitNotice.textContent = isOverLimit
           ? `メルカリの商品説明上限（1,000文字）を ${(len - DATA.MAX_DESC_CHARS).toLocaleString('ja-JP')} 文字超えています。補足や項目を少し削るとそのまま貼り付けられます。`
           : '';
+      }
+
+      if (elCopyBtn) {
+        elCopyBtn.textContent = isOverLimit ? '上限超過のままコピー' : 'ワンタップでコピー';
+        elCopyBtn.classList.toggle('is-over', isOverLimit);
       }
 
       if (elManualEditRow) {
@@ -387,6 +511,7 @@
     function refreshPreviewFromState() {
       state.isManualEdited = false;
       elPreviewTextarea.value = generateCurrentText();
+      autoResizeTextarea();
       updateAdvancedSummary();
       updateCharAndStickyUI();
       persistPrefsIfEnabled();
@@ -480,8 +605,8 @@
       jumpBtn.addEventListener('click', scrollToPreview);
 
       const copyBtn = createEl('button', {
-        className: 'sticky-bar-btn',
-        text: 'コピー',
+        className: isOverLimit ? 'sticky-bar-btn is-over' : 'sticky-bar-btn',
+        text: isOverLimit ? '超過コピー' : 'コピー',
         attrs: { type: 'button', tabindex: visible ? '0' : '-1' }
       });
       copyBtn.addEventListener('click', handleCopyClick);
@@ -598,7 +723,7 @@
           attrs: { type: 'button', 'aria-pressed': String(active) }
         });
         btn.addEventListener('click', () => {
-          state.itemCondition = cond;
+          state.itemCondition = active ? '' : cond;
           renderConditions();
           refreshPreviewFromState();
         });
@@ -643,6 +768,12 @@
     function renderShippingOptions(selectEl) {
       if (!selectEl) return;
       clearEl(selectEl);
+      selectEl.appendChild(
+        createEl('option', {
+          text: '未選択（文章に入れない）',
+          attrs: { value: '' }
+        })
+      );
       for (const m of DATA.SHIPPING_METHODS) {
         const opt = createEl('option', {
           text: m.label,
@@ -650,7 +781,101 @@
         });
         selectEl.appendChild(opt);
       }
-      selectEl.value = state.shippingId;
+      selectEl.value = state.shippingId || '';
+    }
+
+    function renderQuickSceneBar() {
+      if (!elQuickSceneBar) return;
+      clearEl(elQuickSceneBar);
+
+      if (state.activeTab === 'desc') {
+        elQuickSceneBar.hidden = true;
+        return;
+      }
+
+      elQuickSceneBar.hidden = false;
+
+      if (state.activeTab === 'reply') {
+        elQuickSceneBar.appendChild(createEl('div', { className: 'group-label', text: '対応シーンを選ぶ' }));
+        const grid = createEl('div', { className: 'scene-chip-grid', attrs: { id: 'reply-scenes' } });
+        for (const sc of DATA.REPLY_SCENES) {
+          const active = sc.id === state.replyScene;
+          const btn = createEl('button', {
+            className: active ? 'scene-chip-btn is-active' : 'scene-chip-btn',
+            text: sc.label,
+            attrs: {
+              type: 'button',
+              'data-scene': sc.id,
+              'aria-pressed': String(active)
+            }
+          });
+          btn.addEventListener('click', () => {
+            state.replyScene = sc.id;
+            renderQuickSceneBar();
+            renderReplyDynamicFields();
+            refreshPreviewFromState();
+          });
+          grid.appendChild(btn);
+        }
+        elQuickSceneBar.appendChild(grid);
+        return;
+      }
+
+      // Trade tab: role toggle + scene chips
+      const roleWrap = createEl('div', { className: 'quick-role-row' });
+      roleWrap.appendChild(createEl('span', { className: 'group-label quick-role-label', text: '立場' }));
+      const roleTabs = createEl('div', { className: 'mode-tabs mode-tabs-2 quick-role-tabs', attrs: { id: 'trade-roles' } });
+      for (const r of DATA.TRADE_ROLES) {
+        const active = r.id === state.tradeRole;
+        const btn = createEl('button', {
+          className: active ? 'mode-btn tab-active' : 'mode-btn',
+          text: r.label,
+          attrs: {
+            type: 'button',
+            'data-role': r.id,
+            'aria-pressed': String(active)
+          }
+        });
+        btn.addEventListener('click', () => {
+          state.tradeRole = r.id;
+          renderQuickSceneBar();
+          renderTradeDynamicFields();
+          refreshPreviewFromState();
+        });
+        roleTabs.appendChild(btn);
+      }
+      roleWrap.appendChild(roleTabs);
+      elQuickSceneBar.appendChild(roleWrap);
+
+      elQuickSceneBar.appendChild(createEl('div', { className: 'group-label', text: 'メッセージの種類を選ぶ' }));
+      const isBuyer = state.tradeRole === 'buyer';
+      const scenes = isBuyer ? DATA.BUYER_SCENES : DATA.SELLER_SCENES;
+      const activeKey = isBuyer ? state.buyerScene : state.sellerScene;
+      const sceneGrid = createEl('div', { className: 'scene-chip-grid', attrs: { id: 'trade-scenes' } });
+      for (const sc of scenes) {
+        const active = sc.id === activeKey;
+        const btn = createEl('button', {
+          className: active ? 'scene-chip-btn is-active' : 'scene-chip-btn',
+          text: sc.label,
+          attrs: {
+            type: 'button',
+            'data-trade-scene': sc.id,
+            'aria-pressed': String(active)
+          }
+        });
+        btn.addEventListener('click', () => {
+          if (isBuyer) {
+            state.buyerScene = sc.id;
+          } else {
+            state.sellerScene = sc.id;
+          }
+          renderQuickSceneBar();
+          renderTradeDynamicFields();
+          refreshPreviewFromState();
+        });
+        sceneGrid.appendChild(btn);
+      }
+      elQuickSceneBar.appendChild(sceneGrid);
     }
 
     function renderReplyTones() {
@@ -673,30 +898,6 @@
           refreshPreviewFromState();
         });
         elReplyTones.appendChild(btn);
-      }
-    }
-
-    function renderReplyScenes() {
-      if (!elReplyScenes) return;
-      clearEl(elReplyScenes);
-      for (const sc of DATA.REPLY_SCENES) {
-        const active = sc.id === state.replyScene;
-        const btn = createEl('button', {
-          className: active ? 'pill-btn is-active' : 'pill-btn',
-          text: sc.label,
-          attrs: {
-            type: 'button',
-            'data-scene': sc.id,
-            'aria-pressed': String(active)
-          }
-        });
-        btn.addEventListener('click', () => {
-          state.replyScene = sc.id;
-          renderReplyScenes();
-          renderReplyDynamicFields();
-          refreshPreviewFromState();
-        });
-        elReplyScenes.appendChild(btn);
       }
     }
 
@@ -763,7 +964,7 @@
 
       if (scene === 'decline_discount') {
         const wrap = createEl('div', { className: 'dynamic-field-box' });
-        wrap.appendChild(createEl('span', { className: 'sub-label', text: 'お断りの理由' }));
+        wrap.appendChild(createEl('span', { className: 'sub-label', text: 'お断りの理由（任意・選択時のみ追加）' }));
         const grid = createEl('div', { className: 'pill-grid' });
         for (const r of DATA.DECLINE_REASONS) {
           const active = r.id === state.declineReason;
@@ -773,7 +974,7 @@
             attrs: { type: 'button', 'aria-pressed': String(active) }
           });
           btn.addEventListener('click', () => {
-            state.declineReason = r.id;
+            state.declineReason = active ? '' : r.id;
             renderReplyDynamicFields();
             refreshPreviewFromState();
           });
@@ -894,63 +1095,6 @@
       }
     }
 
-    function renderTradeRoles() {
-      if (!elTradeRoles) return;
-      clearEl(elTradeRoles);
-      for (const r of DATA.TRADE_ROLES) {
-        const active = r.id === state.tradeRole;
-        const btn = createEl('button', {
-          className: active ? 'mode-btn tab-active' : 'mode-btn',
-          text: r.label,
-          attrs: {
-            type: 'button',
-            'data-role': r.id,
-            'aria-pressed': String(active)
-          }
-        });
-        btn.addEventListener('click', () => {
-          state.tradeRole = r.id;
-          renderTradeRoles();
-          renderTradeScenes();
-          renderTradeDynamicFields();
-          refreshPreviewFromState();
-        });
-        elTradeRoles.appendChild(btn);
-      }
-    }
-
-    function renderTradeScenes() {
-      if (!elTradeScenes) return;
-      clearEl(elTradeScenes);
-      const isBuyer = state.tradeRole === 'buyer';
-      const scenes = isBuyer ? DATA.BUYER_SCENES : DATA.SELLER_SCENES;
-      const activeKey = isBuyer ? state.buyerScene : state.sellerScene;
-
-      for (const sc of scenes) {
-        const active = sc.id === activeKey;
-        const btn = createEl('button', {
-          className: active ? 'pill-btn is-active' : 'pill-btn',
-          text: sc.label,
-          attrs: {
-            type: 'button',
-            'data-trade-scene': sc.id,
-            'aria-pressed': String(active)
-          }
-        });
-        btn.addEventListener('click', () => {
-          if (isBuyer) {
-            state.buyerScene = sc.id;
-          } else {
-            state.sellerScene = sc.id;
-          }
-          renderTradeScenes();
-          renderTradeDynamicFields();
-          refreshPreviewFromState();
-        });
-        elTradeScenes.appendChild(btn);
-      }
-    }
-
     function renderTradeDynamicFields() {
       if (!elTradeDynamicFields) return;
       clearEl(elTradeDynamicFields);
@@ -994,7 +1138,7 @@
           });
           renderShippingOptions(select);
           select.addEventListener('change', () => {
-            state.shippingId = VALID_SHIPPING_IDS.has(select.value) ? select.value : 'nekopos';
+            state.shippingId = VALID_SHIPPING_IDS.has(select.value) ? select.value : '';
             if (elShippingSelect) elShippingSelect.value = state.shippingId;
             refreshPreviewFromState();
           });
@@ -1073,6 +1217,7 @@
 
     function renderAll() {
       renderMainTabs();
+      renderQuickSceneBar();
       renderCategories();
       renderCategoryFields();
       renderConditions();
@@ -1082,10 +1227,7 @@
       if (elExtraMemo) elExtraMemo.value = state.extraMemo;
       if (elSavePrefs) elSavePrefs.checked = state.savePrefs;
       renderReplyTones();
-      renderReplyScenes();
       renderReplyDynamicFields();
-      renderTradeRoles();
-      renderTradeScenes();
       renderTradeDynamicFields();
       refreshPreviewFromState();
     }
@@ -1098,6 +1240,7 @@
         if (!DATA.TABS.includes(tabId) || state.activeTab === tabId) return;
         state.activeTab = tabId;
         renderMainTabs();
+        renderQuickSceneBar();
         refreshPreviewFromState();
       });
     }
@@ -1114,7 +1257,7 @@
       elShippingSelect.addEventListener('change', () => {
         state.shippingId = VALID_SHIPPING_IDS.has(elShippingSelect.value)
           ? elShippingSelect.value
-          : 'nekopos';
+          : '';
         const tradeShip = document.getElementById('trade-shipping-select');
         if (tradeShip) tradeShip.value = state.shippingId;
         refreshPreviewFromState();
@@ -1131,7 +1274,11 @@
     if (elSavePrefs) {
       elSavePrefs.addEventListener('change', () => {
         state.savePrefs = Boolean(elSavePrefs.checked);
+        if (!state.savePrefs) {
+          state.restoredFromSaved = false;
+        }
         persistPrefsIfEnabled();
+        updateCharAndStickyUI();
       });
     }
 
@@ -1143,8 +1290,13 @@
 
     elPreviewTextarea.addEventListener('input', () => {
       state.isManualEdited = true;
+      autoResizeTextarea();
       updateCharAndStickyUI();
     });
+
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('resize', autoResizeTextarea);
+    }
 
     if (elReapplyTemplateBtn) {
       elReapplyTemplateBtn.addEventListener('click', () => {
@@ -1158,14 +1310,55 @@
 
     if (elResetBtn) {
       elResetBtn.addEventListener('click', () => {
-        const currentTab = state.activeTab;
-        const keepSave = state.savePrefs;
-        Object.assign(state, createDefaultState(), {
-          activeTab: currentTab,
-          savePrefs: keepSave
+        const snapshot = Object.assign({}, state, {
+          chips: [...state.chips],
+          categoryFields: Object.assign({}, state.categoryFields)
         });
+        if (state.activeTab === 'desc') {
+          Object.assign(state, {
+            categoryId: 'fashion',
+            itemName: '',
+            itemCondition: '',
+            chips: [],
+            categoryFields: {},
+            shippingId: '',
+            extraMemo: '',
+            isManualEdited: false,
+            restoredFromSaved: false
+          });
+        } else if (state.activeTab === 'reply') {
+          Object.assign(state, {
+            replyTone: 'polite',
+            replyScene: 'thanks_comment',
+            declineReason: '',
+            acceptPrice: '',
+            counterPrice: '',
+            bundleAmount: '',
+            questionAnswer: '',
+            isManualEdited: false
+          });
+        } else {
+          Object.assign(state, {
+            tradeRole: 'seller',
+            sellerScene: 'seller_thanks',
+            buyerScene: 'buyer_greeting',
+            tradeEta: '1〜2日以内',
+            shippingId: '',
+            sellerReviewStyle: 'polite',
+            buyerPaymentType: 'paid',
+            buyerReviewStyle: 'packing',
+            isManualEdited: false
+          });
+        }
         renderAll();
-        showToast('入力条件をリセットしました');
+        showToast('条件をリセットしました', () => {
+          Object.assign(state, snapshot, {
+            chips: [...snapshot.chips],
+            categoryFields: Object.assign({}, snapshot.categoryFields)
+          });
+          renderAll();
+          showToast('元の条件に戻しました');
+        });
       });
     }
 

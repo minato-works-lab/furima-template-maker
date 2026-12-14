@@ -148,6 +148,7 @@ function createAppSandbox(options = {}) {
     'panel-desc',
     'panel-reply',
     'panel-trade',
+    'quick-scene-bar',
     'category-pills',
     'input-item-name',
     'condition-pills',
@@ -160,14 +161,12 @@ function createAppSandbox(options = {}) {
     'opt-save-prefs',
     'close-advanced-btn',
     'reply-tones',
-    'reply-scenes',
     'reply-dynamic-fields',
-    'trade-roles',
-    'trade-scenes',
     'trade-dynamic-fields',
     'preview-card',
     'preview-heading',
     'char-count-badge',
+    'saved-restored-badge',
     'char-limit-notice',
     'manual-edit-row',
     'reapply-template-btn',
@@ -267,18 +266,29 @@ function createAppSandbox(options = {}) {
   };
 }
 
-test('app.js: boots in desc tab, builds dynamic category fields, and enforces exclusive discount chips', () => {
+test('app.js: boots in safe unselected desc tab and enforces exclusive discount chips', () => {
   const sb = createAppSandbox();
   const textarea = sb.byId.get('preview-textarea');
-  assert.ok(textarea.value.includes('■ 商品情報'));
+  assert.ok(textarea.value.includes('詳細は写真をご確認ください。'));
+  assert.equal(textarea.value.includes('目立った傷や汚れなし'), false);
+  assert.equal(textarea.value.includes('喫煙者なし'), false);
+  assert.equal(textarea.value.includes('ネコポス'), false);
   assert.ok(sb.byId.get('panel-desc').hidden === false);
   assert.ok(sb.byId.get('panel-reply').hidden === true);
+  assert.equal(sb.byId.get('quick-scene-bar').hidden, true);
+  assert.equal(sb.byId.get('saved-restored-badge').hidden, true);
   assert.match(sb.byId.get('char-count-badge').textContent, /^\d+ \/ 1,000文字$/);
   assert.equal(sb.byId.get('char-limit-notice').hidden, true);
 
+  // Tapping a condition toggles ON and tapping again toggles OFF
+  const condPills = sb.byId.get('condition-pills');
+  condPills.children[2].dispatch('click');
+  assert.ok(textarea.value.includes('目立った傷や汚れなし'));
+  condPills.children[2].dispatch('click');
+  assert.equal(textarea.value.includes('目立った傷や汚れなし'), false);
+
   const chipRow = sb.byId.get('condition-chips');
   const priceOk = chipRow.children.find((b) => b.getAttribute('data-chip') === 'price_ok');
-  const priceNg = chipRow.children.find((b) => b.getAttribute('data-chip') === 'price_ng');
 
   priceOk.dispatch('click');
   assert.ok(textarea.value.includes('お値下げのご相談'));
@@ -338,22 +348,59 @@ test('app.js: manual edit tracking, reapply template, copy dataLayer event, PR c
   assert.equal(sb.dataLayer[1].item_name, '厚さ測定定規');
   assert.equal(sb.dataLayer[1].store, 'amazon');
 
-  // Opt-in localStorage
+  // Verify strict allowlist persistence: select unsafe fields + safe chips, enable save, verify stored payload and reload behavior
   assert.equal(sb.storage.size, 0);
+  sb.byId.get('condition-pills').children[2].dispatch('click'); // itemCondition -> must NOT persist
+  const shipSelect = sb.byId.get('shipping-select');
+  shipSelect.value = 'nekopos';
+  shipSelect.dispatch('change'); // shippingId -> must NOT persist
+  sb.byId.get('condition-chips').children.find((b) => b.getAttribute('data-chip') === 'no_smoke').dispatch('click');
+  sb.byId.get('condition-chips').children.find((b) => b.getAttribute('data-chip') === 'ship_24h').dispatch('click'); // unsafe chip -> must NOT persist
+
   const saveToggle = sb.byId.get('opt-save-prefs');
   saveToggle.checked = true;
   saveToggle.dispatch('change');
   assert.ok(sb.storage.has(sb.app.STORAGE_KEY));
+
+  const savedJson = JSON.parse(sb.storage.get(sb.app.STORAGE_KEY));
+  assert.equal(savedJson.itemCondition, undefined);
+  assert.equal(savedJson.shippingId, undefined);
+  assert.deepEqual(savedJson.chips, ['no_smoke']);
+
+  // Reload from saved storage (even if tainted with disallowed keys) -> condition/shipping stay unselected + badge visible
+  const reloaded = createAppSandbox({
+    storage: {
+      [sb.app.STORAGE_KEY]: JSON.stringify({
+        categoryId: 'gadget',
+        itemCondition: '新品、未使用',
+        shippingId: 'nekopos',
+        chips: ['no_smoke', 'instant_buy', 'ship_24h', 'price_ok']
+      })
+    }
+  });
+  const rText = reloaded.byId.get('preview-textarea').value;
+  assert.equal(reloaded.byId.get('saved-restored-badge').hidden, false);
+  assert.ok(rText.includes('喫煙者なし'));
+  assert.ok(rText.includes('即購入OK'));
+  assert.equal(rText.includes('新品、未使用'), false);
+  assert.equal(rText.includes('ネコポス'), false);
+  assert.equal(rText.includes('24時間以内'), false);
+  assert.equal(reloaded.byId.get('shipping-select').value, '');
 
   saveToggle.checked = false;
   saveToggle.dispatch('change');
   assert.equal(sb.storage.has(sb.app.STORAGE_KEY), false);
 });
 
-test('app.js: sticky bar toggles on IntersectionObserver & FAQ toggles cleanly', () => {
+test('app.js: sticky bar toggles on IntersectionObserver with selection summary & FAQ toggles cleanly', () => {
   const sb = createAppSandbox();
   const bar = sb.byId.get('mobile-sticky-bar');
   assert.equal(bar.classList.contains('is-hidden'), true);
+
+  sb.byId.get('condition-pills').children[2].dispatch('click');
+  const shipSelect = sb.byId.get('shipping-select');
+  shipSelect.value = 'nekopos';
+  shipSelect.dispatch('change');
 
   sb.triggerObserver(true, 0);
   assert.equal(bar.classList.contains('is-hidden'), true);
@@ -362,6 +409,7 @@ test('app.js: sticky bar toggles on IntersectionObserver & FAQ toggles cleanly',
   sb.triggerObserver(false, -300);
   assert.equal(bar.classList.contains('is-hidden'), false);
   assert.equal(bar.getAttribute('aria-hidden'), 'false');
+  assert.ok(bar.textContent.includes('洋服・傷なし・ネコポス'));
   assert.ok(bar.textContent.includes('/ 1,000文字'));
   assert.ok(bar.textContent.includes('文章 ↑'));
 
@@ -370,29 +418,49 @@ test('app.js: sticky bar toggles on IntersectionObserver & FAQ toggles cleanly',
   assert.equal(sb.faqPanel1.hidden, false);
 });
 
-test('app.js: honest defaults (no dummy price), 1,000-char-only quiet warning, and bundle preset chips', () => {
+test('app.js: honest defaults, thanks_comment default, 1,000-char over-limit copy button, undo reset, and bundle preset chips', () => {
   const sb = createAppSandbox();
   const textarea = sb.byId.get('preview-textarea');
   const badge = sb.byId.get('char-count-badge');
   const notice = sb.byId.get('char-limit-notice');
+  const copyBtn = sb.byId.get('copy-btn');
 
-  // At 950 chars: no warning and no over class
+  // At 950 chars: no warning and normal copy label
   textarea.value = 'あ'.repeat(950);
   textarea.dispatch('input');
   assert.equal(notice.hidden, true);
   assert.equal(badge.classList.contains('is-over'), false);
-  assert.equal(badge.classList.contains('is-warn'), false);
+  assert.equal(copyBtn.textContent, 'ワンタップでコピー');
+  assert.equal(copyBtn.classList.contains('is-over'), false);
 
-  // At 1,020 chars (> 1,000): quiet notice appears without disabling copy button
+  // At 1,020 chars (> 1,000): quiet notice AND copy button wording changes cleanly
   textarea.value = 'あ'.repeat(1020);
   textarea.dispatch('input');
   assert.equal(notice.hidden, false);
   assert.ok(notice.textContent.includes('20 文字超えています'));
   assert.equal(badge.classList.contains('is-over'), true);
   assert.ok(badge.textContent.includes('上限超過'));
+  assert.equal(copyBtn.textContent, '上限超過のままコピー');
+  assert.equal(copyBtn.classList.contains('is-over'), true);
 
-  // Switch to reply tab -> accept_discount defaults cleanly without dummy 1,800
+  sb.triggerObserver(false, -200);
+  assert.ok(sb.byId.get('mobile-sticky-bar').textContent.includes('超過コピー'));
+
+  // Reset + Undo restores previous condition
+  sb.byId.get('reapply-template-btn').dispatch('click');
+  sb.byId.get('condition-pills').children[2].dispatch('click');
+  assert.ok(textarea.value.includes('目立った傷や汚れなし'));
+  sb.byId.get('reset-btn').dispatch('click');
+  assert.equal(textarea.value.includes('目立った傷や汚れなし'), false);
+  const undoBtn = sb.byId.get('toast').children.find((c) => c.className === 'toast-undo-btn');
+  assert.ok(undoBtn);
+  undoBtn.dispatch('click');
+  assert.ok(textarea.value.includes('目立った傷や汚れなし'));
+
+  // Switch to reply tab -> defaults to safe thanks_comment above preview
   sb.mainTabs[1].dispatch('click');
+  assert.equal(sb.byId.get('quick-scene-bar').hidden, false);
+  assert.equal(textarea.value, 'コメントありがとうございます。\nご検討いただけますと幸いです。');
   assert.match(badge.textContent, /^現在 \d+ 文字$/);
   assert.equal(notice.hidden, true);
 
@@ -400,7 +468,7 @@ test('app.js: honest defaults (no dummy price), 1,000-char-only quiet warning, a
     .get('reply-scenes')
     .children.find((b) => b.getAttribute('data-scene') === 'accept_discount');
   acceptBtn.dispatch('click');
-  assert.ok(textarea.value.includes('金額でのお値下げ、承知いたしました'));
+  assert.ok(textarea.value.includes('これから価格を変更いたします'));
   assert.equal(textarea.value.includes('1,800'), false);
   assert.equal(sb.byId.get('profit-handoff-link').getAttribute('href'), 'https://minato-works-lab.github.io/furima-profit-calc/');
 
