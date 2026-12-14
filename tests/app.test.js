@@ -1,0 +1,366 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function createAppSandbox(options = {}) {
+  const search = options.search || '';
+  const initialStorage = new Map(Object.entries(options.storage || {}));
+  const docListeners = new Map();
+  const dataLayer = [];
+  let copiedText = null;
+  let observerCallback = null;
+
+  class ClassListMock {
+    constructor(el) {
+      this.el = el;
+      this.set = new Set();
+    }
+    add(...names) {
+      for (const n of names) {
+        for (const p of String(n).split(/\s+/).filter(Boolean)) this.set.add(p);
+      }
+      this.el._syncClass();
+    }
+    remove(...names) {
+      for (const n of names) this.set.delete(n);
+      this.el._syncClass();
+    }
+    toggle(name, force) {
+      if (force === undefined) {
+        if (this.set.has(name)) this.set.delete(name);
+        else this.set.add(name);
+      } else if (force) {
+        this.set.add(name);
+      } else {
+        this.set.delete(name);
+      }
+      this.el._syncClass();
+    }
+    contains(name) {
+      return this.set.has(name);
+    }
+    reset(str) {
+      this.set = new Set(String(str || '').split(/\s+/).filter(Boolean));
+    }
+  }
+
+  class ElementMock {
+    constructor(tagName, id = null) {
+      this.tagName = tagName.toUpperCase();
+      this.id = id;
+      this.children = [];
+      this.attrs = {};
+      this.hidden = false;
+      this.checked = false;
+      this.open = false;
+      this.value = '';
+      this._textContent = '';
+      this._className = '';
+      this.classList = new ClassListMock(this);
+      this.listeners = new Map();
+      this.style = {};
+    }
+    set className(v) {
+      this._className = String(v || '');
+      this.classList.reset(this._className);
+    }
+    get className() {
+      return this._className;
+    }
+    _syncClass() {
+      this._className = Array.from(this.classList.set).join(' ');
+    }
+    set textContent(v) {
+      this._textContent = String(v);
+    }
+    get textContent() {
+      if (this.children.length === 0) return this._textContent;
+      return this._textContent + this.children.map((c) => c.textContent).join('');
+    }
+    setAttribute(k, v) {
+      this.attrs[k] = String(v);
+      if (k === 'id') byId.set(String(v), this);
+    }
+    getAttribute(k) {
+      return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null;
+    }
+    appendChild(child) {
+      this.children.push(child);
+      return child;
+    }
+    removeChild(child) {
+      const idx = this.children.indexOf(child);
+      if (idx >= 0) this.children.splice(idx, 1);
+      return child;
+    }
+    get firstChild() {
+      return this.children[0] || null;
+    }
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, []);
+      this.listeners.get(type).push(fn);
+    }
+    dispatch(type, eventObj = {}) {
+      for (const fn of this.listeners.get(type) || []) {
+        fn({ preventDefault() {}, target: this, ...eventObj });
+      }
+    }
+    querySelectorAll(selector) {
+      const results = [];
+      const visit = (node) => {
+        for (const c of node.children) {
+          if (selector === '[data-field-key]' && c.getAttribute('data-field-key')) results.push(c);
+          visit(c);
+        }
+      };
+      visit(this);
+      return results;
+    }
+    select() {}
+    focus() {}
+    scrollIntoView() {}
+  }
+
+  const byId = new Map();
+  const reg = (id, tag = 'div') => {
+    const el = new ElementMock(tag, id);
+    byId.set(id, el);
+    return el;
+  };
+
+  const mainTabs = [
+    Object.assign(reg('tab-desc', 'button'), { className: 'mode-btn tab-active' }),
+    Object.assign(reg('tab-reply', 'button'), { className: 'mode-btn' }),
+    Object.assign(reg('tab-trade', 'button'), { className: 'mode-btn' })
+  ];
+  mainTabs[0].setAttribute('data-tab', 'desc');
+  mainTabs[1].setAttribute('data-tab', 'reply');
+  mainTabs[2].setAttribute('data-tab', 'trade');
+
+  [
+    'panel-desc',
+    'panel-reply',
+    'panel-trade',
+    'category-pills',
+    'input-item-name',
+    'condition-pills',
+    'condition-chips',
+    'desc-advanced',
+    'advanced-summary-meta',
+    'category-fields',
+    'shipping-select',
+    'input-extra-memo',
+    'opt-save-prefs',
+    'close-advanced-btn',
+    'reply-tones',
+    'reply-scenes',
+    'reply-dynamic-fields',
+    'trade-roles',
+    'trade-scenes',
+    'trade-dynamic-fields',
+    'preview-card',
+    'preview-heading',
+    'char-count-badge',
+    'manual-edit-row',
+    'reapply-template-btn',
+    'preview-textarea',
+    'copy-btn',
+    'reset-btn',
+    'mobile-sticky-bar',
+    'toast'
+  ].forEach((id) => {
+    if (!byId.has(id)) reg(id, id.includes('input') || id.includes('textarea') ? 'textarea' : 'div');
+  });
+
+  const prLink = new ElementMock('a');
+  prLink.setAttribute('data-pr-item', '厚さ測定定規');
+  prLink.setAttribute('data-pr-store', 'amazon');
+
+  const faqTrigger = new ElementMock('button');
+  faqTrigger.setAttribute('aria-expanded', 'false');
+  faqTrigger.setAttribute('aria-controls', 'faq-panel-1');
+  const faqPanel1 = reg('faq-panel-1', 'div');
+  faqPanel1.hidden = true;
+
+  const bodyEl = new ElementMock('body');
+
+  const documentMock = {
+    readyState: 'loading',
+    body: bodyEl,
+    getElementById: (id) => byId.get(id) || null,
+    createElement: (tag) => new ElementMock(tag),
+    querySelectorAll: (sel) => {
+      if (sel === '#main-tabs .mode-btn') return mainTabs;
+      if (sel === '.faq-trigger') return [faqTrigger];
+      if (sel === '#pr-section a[data-pr-item]') return [prLink];
+      return [];
+    },
+    addEventListener: (type, fn) => {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    }
+  };
+
+  class IntersectionObserverMock {
+    constructor(cb) {
+      observerCallback = cb;
+    }
+    observe() {}
+    disconnect() {}
+  }
+
+  const windowMock = {
+    document: documentMock,
+    URLSearchParams,
+    location: { search },
+    dataLayer,
+    navigator: {
+      clipboard: {
+        writeText: (txt) => {
+          copiedText = txt;
+          return Promise.resolve();
+        }
+      }
+    },
+    localStorage: {
+      getItem: (k) => (initialStorage.has(k) ? initialStorage.get(k) : null),
+      setItem: (k, v) => initialStorage.set(k, String(v)),
+      removeItem: (k) => initialStorage.delete(k)
+    },
+    IntersectionObserver: IntersectionObserverMock,
+    setTimeout: () => 1,
+    clearTimeout: () => {}
+  };
+  windowMock.window = windowMock;
+  windowMock.globalThis = windowMock;
+
+  const templatesCode = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'templates.js'), 'utf8');
+  const appCode = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'app.js'), 'utf8');
+  vm.runInNewContext(templatesCode, windowMock);
+  vm.runInNewContext(appCode, windowMock);
+
+  for (const fn of docListeners.get('DOMContentLoaded') || []) fn();
+
+  return {
+    app: windowMock.MINATO_TEMPLATE_APP,
+    byId,
+    mainTabs,
+    prLink,
+    faqTrigger,
+    faqPanel1,
+    dataLayer,
+    storage: initialStorage,
+    getCopiedText: () => copiedText,
+    triggerObserver: (isIntersecting, top = 0) => {
+      if (observerCallback) {
+        observerCallback([{ isIntersecting, boundingClientRect: { top } }]);
+      }
+    }
+  };
+}
+
+test('app.js: boots in desc tab, builds dynamic category fields, and enforces exclusive discount chips', () => {
+  const sb = createAppSandbox();
+  const textarea = sb.byId.get('preview-textarea');
+  assert.ok(textarea.value.includes('■ 商品情報'));
+  assert.ok(sb.byId.get('panel-desc').hidden === false);
+  assert.ok(sb.byId.get('panel-reply').hidden === true);
+
+  const chipRow = sb.byId.get('condition-chips');
+  const priceOk = chipRow.children.find((b) => b.getAttribute('data-chip') === 'price_ok');
+  const priceNg = chipRow.children.find((b) => b.getAttribute('data-chip') === 'price_ng');
+
+  priceOk.dispatch('click');
+  assert.ok(textarea.value.includes('お値下げのご相談'));
+
+  // Re-fetch buttons after renderChips() rebuilt children
+  const priceNg2 = chipRow.children.find((b) => b.getAttribute('data-chip') === 'price_ng');
+  priceNg2.dispatch('click');
+  assert.ok(textarea.value.includes('お値下げ交渉はご遠慮いただいております'));
+  assert.equal(textarea.value.includes('お値下げのご相談'), false);
+});
+
+test('app.js: URL overrides (?tab=reply&shipping=post_mini&price=2500) and sanitization', () => {
+  const sb = createAppSandbox({ search: '?tab=reply&shipping=post_mini&price=2500' });
+  assert.equal(sb.byId.get('panel-reply').hidden, false);
+  assert.equal(sb.byId.get('shipping-select').value, 'post_mini');
+
+  // Switch reply scene to accept_discount -> verifies prefilled price + dynamic profit-calc link
+  const acceptBtn = sb.byId
+    .get('reply-scenes')
+    .children.find((b) => b.getAttribute('data-scene') === 'accept_discount');
+  acceptBtn.dispatch('click');
+
+  assert.ok(sb.byId.get('preview-textarea').value.includes('2,500円'));
+  assert.equal(
+    sb.byId.get('profit-handoff-link').getAttribute('href'),
+    'https://minato-works-lab.github.io/furima-profit-calc/?price=2500'
+  );
+
+  // Invalid query parameters fallback cleanly
+  const bad = sb.app.loadUrlOverrides.call ? createAppSandbox({ search: '?tab=evil&shipping=custom&price=999999999' }) : null;
+  assert.equal(bad.byId.get('panel-desc').hidden, false);
+  assert.equal(bad.byId.get('shipping-select').value, 'undecided');
+});
+
+test('app.js: manual edit tracking, reapply template, copy dataLayer event, PR click, and opt-in localStorage', () => {
+  const sb = createAppSandbox();
+  const textarea = sb.byId.get('preview-textarea');
+  const manualRow = sb.byId.get('manual-edit-row');
+
+  assert.equal(manualRow.hidden, true);
+  textarea.value = 'カスタム編集した文面です';
+  textarea.dispatch('input');
+  assert.equal(manualRow.hidden, false);
+
+  sb.byId.get('copy-btn').dispatch('click');
+  assert.equal(sb.getCopiedText(), 'カスタム編集した文面です');
+  assert.equal(sb.dataLayer.length, 1);
+  assert.equal(sb.dataLayer[0].event, 'template_copy');
+  assert.equal(sb.dataLayer[0].tab_name, 'desc');
+
+  sb.byId.get('reapply-template-btn').dispatch('click');
+  assert.equal(manualRow.hidden, true);
+  assert.ok(textarea.value.includes('■ 商品情報'));
+
+  sb.prLink.dispatch('click');
+  assert.equal(sb.dataLayer[1].event, 'outbound_pr_click');
+  assert.equal(sb.dataLayer[1].item_name, '厚さ測定定規');
+  assert.equal(sb.dataLayer[1].store, 'amazon');
+
+  // Opt-in localStorage
+  assert.equal(sb.storage.size, 0);
+  const saveToggle = sb.byId.get('opt-save-prefs');
+  saveToggle.checked = true;
+  saveToggle.dispatch('change');
+  assert.ok(sb.storage.has(sb.app.STORAGE_KEY));
+
+  saveToggle.checked = false;
+  saveToggle.dispatch('change');
+  assert.equal(sb.storage.has(sb.app.STORAGE_KEY), false);
+});
+
+test('app.js: sticky bar toggles on IntersectionObserver & FAQ toggles cleanly', () => {
+  const sb = createAppSandbox();
+  const bar = sb.byId.get('mobile-sticky-bar');
+  assert.equal(bar.classList.contains('is-hidden'), true);
+
+  sb.triggerObserver(true, 0);
+  assert.equal(bar.classList.contains('is-hidden'), true);
+  assert.equal(bar.getAttribute('aria-hidden'), 'true');
+
+  sb.triggerObserver(false, -300);
+  assert.equal(bar.classList.contains('is-hidden'), false);
+  assert.equal(bar.getAttribute('aria-hidden'), 'false');
+  assert.ok(bar.textContent.includes('文章 ↑'));
+
+  sb.faqTrigger.dispatch('click');
+  assert.equal(sb.faqTrigger.getAttribute('aria-expanded'), 'true');
+  assert.equal(sb.faqPanel1.hidden, false);
+});

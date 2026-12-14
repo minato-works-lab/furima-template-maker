@@ -1,0 +1,369 @@
+(function (global) {
+  'use strict';
+
+  const TABS = Object.freeze(['desc', 'reply', 'trade']);
+  const MAX_DESC_CHARS = 1000;
+  const MIN_PRICE = 300;
+  const MAX_PRICE = 9999999;
+
+  const CATEGORIES = Object.freeze([
+    Object.freeze({
+      id: 'fashion',
+      label: '洋服・ファッション',
+      fields: Object.freeze([
+        Object.freeze({ key: 'brand', label: 'ブランド名', placeholder: '例：UNIQLO / ZARA' }),
+        Object.freeze({ key: 'size', label: 'サイズ（表記・平置き目安）', placeholder: '例：Mサイズ（着丈65cm・身幅52cm）' }),
+        Object.freeze({ key: 'material', label: 'カラー・素材', placeholder: '例：ネイビー / 綿100%' }),
+        Object.freeze({ key: 'wearCount', label: '着用・使用回数', placeholder: '例：試着のみ / 2〜3回着用' })
+      ])
+    }),
+    Object.freeze({
+      id: 'book_game',
+      label: '本・マンガ・ゲーム',
+      fields: Object.freeze([
+        Object.freeze({ key: 'volume', label: '巻数・セット内容', placeholder: '例：1〜10巻セット / ソフトのみ' }),
+        Object.freeze({ key: 'bonus', label: '帯・特典・シリアル', placeholder: '例：初版帯付き / 特典コード未使用' }),
+        Object.freeze({ key: 'conditionDetail', label: '日焼け・書き込み・動作', placeholder: '例：日焼け・書き込みなし / 読込確認済' })
+      ])
+    }),
+    Object.freeze({
+      id: 'gadget',
+      label: '家電・ガジェット',
+      fields: Object.freeze([
+        Object.freeze({ key: 'model', label: 'メーカー・型番', placeholder: '例：Sony WF-1000XM5' }),
+        Object.freeze({ key: 'operationCheck', label: '動作確認状況', placeholder: '例：出品前に充電・Bluetooth接続確認済' }),
+        Object.freeze({ key: 'accessories', label: '付属品（箱・ケーブル等）', placeholder: '例：本体・充電ケーブル・外箱あり' }),
+        Object.freeze({ key: 'usagePeriod', label: '使用期間・購入時期', placeholder: '例：2026年夏購入・約半年使用' })
+      ])
+    }),
+    Object.freeze({
+      id: 'cosme_goods',
+      label: 'コスメ・雑貨',
+      fields: Object.freeze([
+        Object.freeze({ key: 'brand', label: 'ブランド・品番/香り', placeholder: '例：Dior 001 / 無香料' }),
+        Object.freeze({ key: 'remaining', label: '残量目安', placeholder: '例：約8割 / 未使用（撮影のため開封）' }),
+        Object.freeze({ key: 'openedDate', label: '購入・開封時期', placeholder: '例：2026年11月購入・未開封' })
+      ])
+    }),
+    Object.freeze({
+      id: 'general',
+      label: '汎用',
+      fields: Object.freeze([
+        Object.freeze({ key: 'spec', label: 'サイズ・仕様', placeholder: '例：約20×15cm / カラー：ホワイト' }),
+        Object.freeze({ key: 'usagePeriod', label: '使用期間・保管状態', placeholder: '例：数回使用後、自宅暗所にて保管' })
+      ])
+    })
+  ]);
+
+  const ITEM_CONDITIONS = Object.freeze([
+    '新品、未使用',
+    '未使用に近い',
+    '目立った傷や汚れなし',
+    'やや傷や汚れあり',
+    '傷や汚れあり'
+  ]);
+
+  const CONDITION_CHIPS = Object.freeze([
+    Object.freeze({ id: 'instant_buy', label: '即購入OK', defaultOn: true, exclusiveWith: null }),
+    Object.freeze({ id: 'anonymous', label: '匿名配送', defaultOn: true, exclusiveWith: null }),
+    Object.freeze({ id: 'ship_24h', label: '24時間以内発送', defaultOn: false, exclusiveWith: null }),
+    Object.freeze({ id: 'no_smoke', label: '喫煙者なし', defaultOn: true, exclusiveWith: null }),
+    Object.freeze({ id: 'no_pet', label: 'ペットなし', defaultOn: true, exclusiveWith: null }),
+    Object.freeze({ id: 'waterproof', label: '防水梱包', defaultOn: true, exclusiveWith: null }),
+    Object.freeze({ id: 'price_ok', label: '値下げ交渉可', defaultOn: false, exclusiveWith: 'price_ng' }),
+    Object.freeze({ id: 'price_ng', label: '値下げ不可', defaultOn: false, exclusiveWith: 'price_ok' })
+  ]);
+
+  // Method IDs synchronized with furima-shipping-calc & furima-profit-calc
+  const SHIPPING_METHODS = Object.freeze([
+    Object.freeze({ id: 'post_mini', label: 'ゆうパケットポストmini', eta: '2〜4日程度' }),
+    Object.freeze({ id: 'nekopos', label: 'ネコポス', eta: '1〜2日程度' }),
+    Object.freeze({ id: 'post_seal', label: 'ゆうパケットポスト', eta: '2〜4日程度' }),
+    Object.freeze({ id: 'compact', label: '宅急便コンパクト', eta: '1〜2日程度' }),
+    Object.freeze({ id: 'yuplus', label: 'ゆうパケットプラス', eta: '2〜4日程度' }),
+    Object.freeze({ id: 'tak60', label: '宅急便・ゆうパック（60サイズ）', eta: '1〜2日程度' }),
+    Object.freeze({ id: 'tak80', label: '宅急便・ゆうパック（80サイズ）', eta: '1〜2日程度' }),
+    Object.freeze({ id: 'tak100', label: '宅急便・ゆうパック（100サイズ）', eta: '1〜2日程度' }),
+    Object.freeze({ id: 'undecided', label: '未定（匿名配送予定）', eta: '2〜4日程度' })
+  ]);
+
+  const REPLY_TONES = Object.freeze([
+    Object.freeze({ id: 'polite', label: '丁寧（標準）' }),
+    Object.freeze({ id: 'soft', label: 'やわらかめ' }),
+    Object.freeze({ id: 'firm', label: '簡潔・きっぱり' })
+  ]);
+
+  const REPLY_SCENES = Object.freeze([
+    Object.freeze({ id: 'decline_discount', label: '値下げ交渉を断る', fields: Object.freeze(['declineReason']) }),
+    Object.freeze({ id: 'accept_discount', label: '値下げを承諾する', fields: Object.freeze(['acceptPrice']) }),
+    Object.freeze({ id: 'counter_offer', label: '希望額との間を提案', fields: Object.freeze(['counterPrice']) }),
+    Object.freeze({ id: 'bundle_discount', label: 'まとめ買い割引案内', fields: Object.freeze(['bundleAmount']) }),
+    Object.freeze({ id: 'decline_reserve', label: '専用・取り置き辞退', fields: Object.freeze([]) }),
+    Object.freeze({ id: 'answer_question', label: '採寸・状態質問に回答', fields: Object.freeze(['questionAnswer']) }),
+    Object.freeze({ id: 'close_comment', label: '返信後・検討終了対応', fields: Object.freeze([]) })
+  ]);
+
+  const DECLINE_REASONS = Object.freeze([
+    Object.freeze({ id: 'just_listed', label: '出品したばかり', phrase: '出品したばかりのため' }),
+    Object.freeze({ id: 'market_price', label: '相場価格を維持', phrase: '相場を踏まえた価格設定のため' }),
+    Object.freeze({ id: 'shipping_included', label: '送料・手数料込み', phrase: '送料込みの限界価格で出品しているため' })
+  ]);
+
+  const TRADE_ROLES = Object.freeze([
+    Object.freeze({ id: 'seller', label: '出品者用' }),
+    Object.freeze({ id: 'buyer', label: '購入者用' })
+  ]);
+
+  const SELLER_SCENES = Object.freeze([
+    Object.freeze({ id: 'seller_thanks', label: '購入お礼＋発送目安' }),
+    Object.freeze({ id: 'seller_shipped', label: '発送完了連絡' }),
+    Object.freeze({ id: 'seller_delay', label: '発送遅延のお詫び' }),
+    Object.freeze({ id: 'seller_review', label: '受取評価コメント' })
+  ]);
+
+  const BUYER_SCENES = Object.freeze([
+    Object.freeze({ id: 'buyer_greeting', label: '購入後の挨拶' }),
+    Object.freeze({ id: 'buyer_review', label: '受取評価コメント' })
+  ]);
+
+  const ETA_OPTIONS = Object.freeze(['本日中', '明日', '1〜2日以内', '2〜3日以内']);
+
+  const REVIEW_STYLES_SELLER = Object.freeze([
+    Object.freeze({ id: 'polite', label: '丁寧版' }),
+    Object.freeze({ id: 'simple', label: 'シンプル版' })
+  ]);
+
+  const BUYER_PAYMENT_TYPES = Object.freeze([
+    Object.freeze({ id: 'paid', label: '即時決済済み' }),
+    Object.freeze({ id: 'atm', label: 'コンビニ・ATM払い予定' })
+  ]);
+
+  const REVIEW_STYLES_BUYER = Object.freeze([
+    Object.freeze({ id: 'packing', label: '丁寧梱包・感謝' }),
+    Object.freeze({ id: 'fast', label: '迅速発送・感謝' }),
+    Object.freeze({ id: 'simple', label: 'シンプル版' })
+  ]);
+
+  const CATEGORY_MAP = new Map(CATEGORIES.map((c) => [c.id, c]));
+  const SHIPPING_MAP = new Map(SHIPPING_METHODS.map((s) => [s.id, s]));
+  const DECLINE_REASON_MAP = new Map(DECLINE_REASONS.map((r) => [r.id, r]));
+
+  function formatYenText(rawValue, fallbackText) {
+    if (rawValue === null || rawValue === undefined || rawValue === '') {
+      return fallbackText;
+    }
+    const digits = String(rawValue)
+      .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .replace(/[^\d]/g, '');
+    if (!digits) return fallbackText;
+    const num = Number(digits);
+    if (!Number.isFinite(num) || num <= 0) return fallbackText;
+    return `${num.toLocaleString('ja-JP')}円`;
+  }
+
+  function generateDescription(state) {
+    const safeState = state || {};
+    const cat = CATEGORY_MAP.get(safeState.categoryId) || CATEGORIES[0];
+    const itemName = String(safeState.itemName || '').trim();
+    const condition = ITEM_CONDITIONS.includes(safeState.itemCondition)
+      ? safeState.itemCondition
+      : ITEM_CONDITIONS[2];
+    const chips = new Set(Array.isArray(safeState.chips) ? safeState.chips : []);
+    const customFields = safeState.categoryFields && typeof safeState.categoryFields === 'object'
+      ? safeState.categoryFields
+      : {};
+    const shipping = SHIPPING_MAP.get(safeState.shippingId) || SHIPPING_METHODS[1];
+    const extraMemo = String(safeState.extraMemo || '').trim();
+
+    const lines = [];
+    if (itemName) {
+      lines.push(`ご覧いただきありがとうございます。\n「${itemName}」の出品です。`);
+    } else {
+      lines.push('ご覧いただきありがとうございます。');
+    }
+
+    const detailLines = [];
+    for (const f of cat.fields) {
+      const val = String(customFields[f.key] || '').trim();
+      if (val) {
+        detailLines.push(`・${f.label}：${val}`);
+      }
+    }
+    detailLines.push(`・商品の状態：${condition}`);
+
+    lines.push('');
+    lines.push('■ 商品情報');
+    lines.push(detailLines.join('\n'));
+
+    const envNotes = [];
+    if (chips.has('no_smoke')) envNotes.push('喫煙者なし');
+    if (chips.has('no_pet')) envNotes.push('ペットなし');
+    if (envNotes.length > 0) {
+      lines.push(`・保管環境：${envNotes.join('／')}の環境で保管しています。`);
+    }
+
+    lines.push('');
+    lines.push('■ 梱包・発送について');
+    const packNotes = [];
+    if (chips.has('waterproof')) {
+      packNotes.push('水濡れ対策のOPP袋・緩衝材で丁寧に梱包して発送します。');
+    } else {
+      packNotes.push('破損や汚れのないよう丁寧に梱包して発送します。');
+    }
+    const shipTiming = chips.has('ship_24h') ? 'ご購入後24時間以内' : 'ご購入後1〜2日以内';
+    const anonText = chips.has('anonymous') && !shipping.label.includes('匿名') ? '（匿名配送）' : '';
+    packNotes.push(`発送方法：${shipping.label}${anonText}／${shipTiming}に発送予定です。`);
+    lines.push(packNotes.join('\n'));
+
+    if (extraMemo) {
+      lines.push('');
+      lines.push('■ 補足事項');
+      lines.push(extraMemo);
+    }
+
+    lines.push('');
+    lines.push('■ ご購入にあたって');
+    const closingNotes = [];
+    if (chips.has('instant_buy')) {
+      closingNotes.push('・コメントなしの即購入OKです。');
+    } else {
+      closingNotes.push('・購入前に一言コメントをいただけますと幸いです。');
+    }
+    if (chips.has('price_ok')) {
+      closingNotes.push('・お値下げのご相談も常識の範囲内で承りますので、ご希望金額をお知らせください。');
+    } else if (chips.has('price_ng')) {
+      closingNotes.push('・恐れ入りますが、現時点でお値下げ交渉はご遠慮いただいております。');
+    }
+    lines.push(closingNotes.join('\n'));
+    lines.push('');
+    lines.push('どうぞよろしくお願いいたします。');
+
+    return lines.join('\n');
+  }
+
+  function generateReply(state) {
+    const safeState = state || {};
+    const sceneId = safeState.replyScene || 'decline_discount';
+    const tone = ['polite', 'soft', 'firm'].includes(safeState.replyTone)
+      ? safeState.replyTone
+      : 'polite';
+    const reasonObj = DECLINE_REASON_MAP.get(safeState.declineReason) || DECLINE_REASONS[0];
+    const acceptPriceText = formatYenText(safeState.acceptPrice, '◯◯円');
+    const counterPriceText = formatYenText(safeState.counterPrice, '◯◯円');
+    const bundleAmountText = formatYenText(safeState.bundleAmount, '◯◯円');
+    const answerDetail = String(safeState.questionAnswer || '').trim() || '【ここに計測値・状態の詳細を記入】';
+
+    const templates = {
+      decline_discount: {
+        polite: `コメントありがとうございます。\n恐れ入りますが、${reasonObj.phrase}現在のお値下げは難しい状況です。\nご希望に添えず申し訳ございませんが、現在の価格にてご検討いただけますと幸いです。`,
+        soft: `コメントありがとうございます！せっかくお声がけいただいたのですが、${reasonObj.phrase}もう少し今の価格で様子を見たいと考えております。\nご希望に添えずすみませんが、よろしければ引き続きご検討ください。`,
+        firm: `コメントありがとうございます。\n申し訳ありませんが、${reasonObj.phrase}お値下げはいたしかねます。現在の価格にてご検討ください。`
+      },
+      accept_discount: {
+        polite: `コメントありがとうございます。\nご提示いただきました${acceptPriceText}でのお値下げ、承知いたしました。\nただいま価格を変更いたしましたので、お早めにお手続きいただけますと幸いです。どうぞよろしくお願いいたします。`,
+        soft: `コメントありがとうございます！${acceptPriceText}へのお値下げ大丈夫ですよ。\nお値段を変更しましたので、お時間のある際にご購入手続きをお願いいたします！`,
+        firm: `コメントありがとうございます。\n${acceptPriceText}へ価格を変更いたしました。よろしければご購入手続きをお願いいたします。`
+      },
+      counter_offer: {
+        polite: `コメントありがとうございます。\n大変恐縮ですがご希望額までは難しく、間を取って${counterPriceText}まででしたらお値下げ可能です。\nこちらのお値段でご検討いただけますと幸いです。よろしくお願いいたします。`,
+        soft: `コメントありがとうございます！ご希望の金額までは少し厳しいのですが、${counterPriceText}まででしたらなんとかお値下げできそうです。\nよろしければぜひご検討ください！`,
+        firm: `コメントありがとうございます。\nご希望額での対応は難しいため、${counterPriceText}までのお値下げとさせてください。ご検討いただけますと幸いです。`
+      },
+      bundle_discount: {
+        polite: `まとめ買いをご検討いただきありがとうございます。\n同梱にて発送できるため、合計金額より${bundleAmountText}お値引きして専用ページをお作りできます。\nご希望の際はご購入前にお知らせいただけますでしょうか。よろしくお願いいたします。`,
+        soft: `おまとめでのご検討ありがとうございます！一緒に発送できますので、合計から${bundleAmountText}お値引きさせていただきますね。\nよろしければおまとめページをお作りしますのでお声がけください！`,
+        firm: `まとめ買いのご相談ありがとうございます。\n同梱発送により合計から${bundleAmountText}お値引き可能です。ご希望の場合はご購入前にお知らせください。`
+      },
+      decline_reserve: {
+        polite: `お問い合わせありがとうございます。\n大変申し訳ございませんが、メルカリ等のルールおよびトラブル防止の観点から、専用出品・お取り置きは行っておりません。\nどなたでも先に購入された方を優先とさせていただいておりますので、何卒ご了承ください。`,
+        soft: `コメントありがとうございます！申し訳ないのですが、専用ページやお取り置きはトラブル防止のためお受けしていないんです。\nそのまま先着順でのご案内となりますので、もしタイミングが合いましたらよろしくお願いいたします。`,
+        firm: `恐れ入りますが、トラブル防止のため専用出品・お取り置きには対応しておりません。先着順でのご購入をお願いいたします。`
+      },
+      answer_question: {
+        polite: `ご質問ありがとうございます。\nお問い合わせいただいた件ですが、${answerDetail}となります。\nその他ご不明点がありましたら、お気軽にコメントください。ご検討よろしくお願いいたします。`,
+        soft: `ご質問ありがとうございます！確認したところ、${answerDetail}でした。\nほかにも気になる点がありましたら遠慮なくお聞きくださいね。よろしくお願いいたします！`,
+        firm: `ご質問ありがとうございます。確認結果は以下の通りです。\n・${answerDetail}\n上記をご確認のうえご検討ください。`
+      },
+      close_comment: {
+        polite: `ご返信いただきありがとうございます。\nまたご縁がございましたら、その際はどうぞよろしくお願いいたします。`,
+        soft: `お返事ありがとうございます！また機会がありましたら、ぜひよろしくお願いいたします。`,
+        firm: `ご連絡ありがとうございます。承知いたしました。`
+      }
+    };
+
+    const sceneSet = templates[sceneId] || templates.decline_discount;
+    return sceneSet[tone] || sceneSet.polite;
+  }
+
+  function generateTradeMessage(state) {
+    const safeState = state || {};
+    const role = safeState.tradeRole === 'buyer' ? 'buyer' : 'seller';
+    const shipping = SHIPPING_MAP.get(safeState.shippingId) || SHIPPING_METHODS[1];
+    const eta = ETA_OPTIONS.includes(safeState.tradeEta) ? safeState.tradeEta : ETA_OPTIONS[2];
+
+    if (role === 'seller') {
+      const sceneId = safeState.sellerScene || 'seller_thanks';
+      const style = safeState.sellerReviewStyle === 'simple' ? 'simple' : 'polite';
+
+      if (sceneId === 'seller_thanks') {
+        return `このたびはご購入いただき誠にありがとうございます！\n発送は「${eta}」を予定しております。発送が完了しましたら改めてご連絡いたしますので、お取引終了までどうぞよろしくお願いいたします。`;
+      }
+      if (sceneId === 'seller_shipped') {
+        return `お待たせいたしました！先ほど「${shipping.label}」にて発送手続きを完了いたしました。\n到着まで通常「${shipping.eta}」ほどかかります。商品が届きましたらご確認のうえ受取評価をお願いいたします。`;
+      }
+      if (sceneId === 'seller_delay') {
+        return `このたびはご購入いただきありがとうございます。\n大変申し訳ございませんが、都合により予定していた発送が遅れております。現在「${eta}」の発送に向けて準備を進めておりますので、今しばらくお待ちいただけますと幸いです。\nお待たせしてしまい誠に申し訳ございません。発送完了次第すぐにご連絡いたします。`;
+      }
+      if (sceneId === 'seller_review') {
+        if (style === 'simple') {
+          return 'このたびはお取引ありがとうございました。スムーズで安心できるお取引でした。またご縁がありましたらよろしくお願いいたします！';
+        }
+        return 'このたびはスムーズかつ丁寧なお取引をいただき誠にありがとうございました。終始安心してお取引を進めることができました。また機会がございましたら、ぜひよろしくお願いいたします。';
+      }
+    }
+
+    const buyerScene = safeState.buyerScene || 'buyer_greeting';
+    const paymentType = safeState.buyerPaymentType === 'atm' ? 'atm' : 'paid';
+    const buyerReviewStyle = safeState.buyerReviewStyle || 'packing';
+
+    if (buyerScene === 'buyer_greeting') {
+      if (paymentType === 'atm') {
+        return 'このたびは購入させていただきました。お支払いはコンビニ／ATMより「本日〜明日中」に完了予定です。\nお支払い完了後、改めてご連絡いたしますので、短い間ですがどうぞよろしくお願いいたします。';
+      }
+      return 'このたびは購入させていただきました。決済手続きは完了しております。\nお取引終了までどうぞよろしくお願いいたします。';
+    }
+
+    if (buyerReviewStyle === 'simple') {
+      return '商品が無事に届きました！迅速で丁寧なご対応ありがとうございました。また機会がありましたらよろしくお願いいたします。';
+    }
+    if (buyerReviewStyle === 'fast') {
+      return '本日商品を受け取りました！とても迅速に発送していただき助かりました。大切に使わせていただきます。またご縁がありましたらよろしくお願いいたします。';
+    }
+    return '本日商品が無事に届きました！とても丁寧に梱包していただき、商品の保存状態も大変良好で安心いたしました。気持ちの良いお取引をありがとうございました。';
+  }
+
+  global.MINATO_TEMPLATE_DATA = Object.freeze({
+    TABS,
+    MAX_DESC_CHARS,
+    MIN_PRICE,
+    MAX_PRICE,
+    CATEGORIES,
+    ITEM_CONDITIONS,
+    CONDITION_CHIPS,
+    SHIPPING_METHODS,
+    REPLY_TONES,
+    REPLY_SCENES,
+    DECLINE_REASONS,
+    TRADE_ROLES,
+    SELLER_SCENES,
+    BUYER_SCENES,
+    ETA_OPTIONS,
+    REVIEW_STYLES_SELLER,
+    BUYER_PAYMENT_TYPES,
+    REVIEW_STYLES_BUYER,
+    formatYenText,
+    generateDescription,
+    generateReply,
+    generateTradeMessage
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
