@@ -74,4 +74,5 @@ test('CSS & static SEO assets: favicon.svg, ogp.png (1200x630), robots.txt, site
 
   const sitemap = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
   assert.ok(sitemap.includes('<loc>https://minato-works-lab.github.io/furima-template-maker/</loc>'));
+  assert.ok(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(sitemap));
 });
