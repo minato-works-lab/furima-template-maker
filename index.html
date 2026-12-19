@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KCWZ9M5N"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="google-site-verification" content="q5-9e9ZIeL9qII5chOtDqOf5WzGTGsuzAVTVW-B_Khg" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://hbb.afl.rakuten.co.jp https://thumbnail.image.rakuten.co.jp https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>フリマ出品文・取引メッセージ作成ツール【無料】商品説明文・値下げ返信をワンタップコピー</title>
+  <meta name="description" content="メルカリ・楽天ラクマ・Yahoo!フリマの商品説明文、値下げ交渉の断り方・返信コメント、発送連絡・評価コメントをスマホで選んでワンタップコピーできる無料作成ツール。" />
+  <link rel="canonical" href="https://minato-works-lab.github.io/furima-template-maker/" />
+  <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml" />
+  <meta property="og:title" content="フリマ出品文・取引メッセージ作成ツール｜Minato Works" />
+  <meta property="og:description" content="出品文（5カテゴリ対応）・値下げ交渉コメント返信（7シーン×3トーン）・取引＆評価メッセージをワンタップで作成＆コピー。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://minato-works-lab.github.io/furima-template-maker/" />
+  <meta property="og:image" content="https://minato-works-lab.github.io/furima-template-maker/assets/img/ogp.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="フリマ出品文・取引メッセージ作成ツール｜Minato Works" />
+  <meta name="twitter:description" content="出品文・値下げ交渉返信・発送/評価メッセージをスマホで選んでワンタップコピー。" />
+  <meta name="twitter:image" content="https://minato-works-lab.github.io/furima-template-maker/assets/img/ogp.png" />
+  <link rel="stylesheet" href="./assets/css/style.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "フリマ出品文・取引メッセージ作成ツール",
+        "url": "https://minato-works-lab.github.io/furima-template-maker/",
+        "description": "メルカリ・楽天ラクマ・Yahoo!フリマ向けの商品説明文・値下げ交渉コメント返信・取引/評価メッセージを3トーン・条件選択で自動生成し、ワンタップコピーできる無料Webツール。",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "All",
+        "inLanguage": "ja",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "JPY"
+        },
+        "creator": {
+          "@type": "Organization",
+          "name": "Minato Works",
+          "email": "minato.works.lab@gmail.com"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "メルカリ・楽天ラクマ・Yahoo!フリマどれでも使えますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "はい。3大フリマアプリ共通で使える表現で作成しています。出品文タブでは配送方法（ネコポス・ゆうパケットポストmini・宅急便コンパクト等）や取引ルールに合わせて文面を自動で調整できます。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "商品説明文は何文字くらいまで書けばよいですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "主要なフリマアプリの上限は1,000文字です。本ツールでは必須項目だけに絞ると400〜600文字前後の読みやすい長さに収まり、右上の文字数カウンターで1,000文字目安を超えないかリアルタイムで確認できます。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "値下げ交渉を断るとき、角が立たない言い回しはどれですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "コメント返信タブの「値下げ交渉を断る」では「丁寧（標準）」「やわらかめ」「簡潔・きっぱり」の3トーンをワンタップで切り替えられます。出品直後や相場維持など理由を添える場合は丁寧またはやわらかめ、転売系・大幅値下げの連投には簡潔・きっぱりがおすすめです。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "専用出品や取り置きを断ってもルール違反になりませんか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "なりません。多くのフリマアプリでは「最初に購入手続きをした人を優先する」公式ルールが基本であり、専用出品や取り置きは公式保証の対象外です。「専用・取り置き辞退」テンプレートで先着順ルールを丁寧に伝えることでトラブルを防げます。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "作成した文章をコピー前に少しだけ書き換えられますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "はい。生成されたプレビュー欄はそのままタップして自由に編集でき、文字数カウンターもリアルタイムで追従します。「テンプレートに戻す」を押せば入力条件をもとに文章を再生成できます。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "入力した商品名や条件は保存・外部送信されますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "文章の生成・編集処理はすべてお使いのブラウザ内で行われ、入力した文面を当サイトの独自サーバーへ送信することはありません。初期設定では条件も保存されず、「いつもの条件を保存（この端末内）」をONにした場合のみ喫煙者・ペット・梱包・即購入・カテゴリをこの端末内（localStorage）に保存します（商品の状態や配送方法は保存しません）。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <script defer src="./assets/js/templates.js"></script>
+  <script defer src="./assets/js/app.js"></script>
+</head>
+<body>
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KCWZ9M5N" height="0" width="0" class="gtm-noscript" title="Google Tag Manager"></iframe></noscript>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-top">
+        <div class="brand-group" id="top">
+          <a href="https://minato-works-lab.github.io/" class="brand-mark-link" aria-label="Minato Works ポータルへ移動">
+            <span class="brand-mark" aria-hidden="true">M</span>
+          </a>
+          <div class="brand-text">
+            <a href="https://minato-works-lab.github.io/" class="brand-kicker-link">Minato Works</a>
+            <h1 class="site-title"><a href="#top" class="site-title-link">フリマ出品文・取引メッセージ作成</a></h1>
+          </div>
+        </div>
+      </div>
+      <nav class="header-nav" aria-label="ツールナビゲーション">
+        <a href="https://minato-works-lab.github.io/furima-shipping-calc/" class="nav-chip nav-chip-sister">送料計算へ →</a>
+        <a href="https://minato-works-lab.github.io/furima-profit-calc/" class="nav-chip nav-chip-sister">利益計算へ →</a>
+        <a href="https://minato-works-lab.github.io/" class="nav-chip">全ツール一覧</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Main 3 Tabs -->
+    <div id="main-tabs" class="mode-tabs mode-tabs-3" role="tablist" aria-label="作成する文章の種類">
+      <button type="button" role="tab" id="tab-desc" data-tab="desc" aria-controls="panel-desc" aria-selected="true" class="mode-btn tab-active">商品説明文</button>
+      <button type="button" role="tab" id="tab-reply" data-tab="reply" aria-controls="panel-reply" aria-selected="false" class="mode-btn">コメント返信</button>
+      <button type="button" role="tab" id="tab-trade" data-tab="trade" aria-controls="panel-trade" aria-selected="false" class="mode-btn">取引・評価</button>
+    </div>
+
+    <div class="workspace-grid">
+      <!-- Quick Scene Picker (Active on Reply / Trade tabs above preview) -->
+      <section id="quick-scene-bar" class="quick-scene-bar" aria-label="場面の選択" hidden></section>
+
+      <!-- Output Preview Workspace (First on mobile for safe full-text check & copy) -->
+      <div class="workspace-results">
+        <section id="preview-card" class="preview-card" aria-label="生成された文章プレビュー">
+          <div class="preview-header-bar">
+            <h2 id="preview-heading" class="section-heading" tabindex="-1">作成された文章</h2>
+            <span id="char-count-badge" class="char-count-badge">0 / 1,000文字</span>
+          </div>
+
+          <div id="saved-restored-badge" class="saved-restored-badge" hidden>保存した条件を反映中</div>
+
+          <div id="manual-edit-row" class="manual-edit-row" hidden>
+            <span class="manual-edit-badge">手動編集中</span>
+            <button id="reapply-template-btn" type="button" class="reset-btn">テンプレートに戻す</button>
+          </div>
+
+          <label for="preview-textarea" class="sr-only">生成されたテンプレート文章（直接編集できます）</label>
+          <textarea id="preview-textarea" class="preview-textarea" rows="6" spellcheck="false"></textarea>
+
+          <div id="char-limit-notice" class="char-limit-notice" role="status" aria-live="polite" hidden></div>
+
+          <div class="preview-actions">
+            <button id="copy-btn" type="button" class="copy-primary-btn">ワンタップでコピー</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Input Controls (Tap-first selection) -->
+      <section class="input-card" aria-label="テンプレート条件の選択">
+        <!-- Tab 1: Listing Description -->
+        <div id="panel-desc" role="tabpanel" aria-labelledby="tab-desc" class="tab-panel">
+          <fieldset class="field-group">
+            <legend class="group-label">商品の状態（タップで選択・再タップで解除）</legend>
+            <div id="condition-pills" class="pill-grid"></div>
+          </fieldset>
+
+          <fieldset class="field-group">
+            <legend class="group-label">保管・取引条件チップ（タップでON/OFF）</legend>
+            <div id="condition-chips" class="chip-grid"></div>
+          </fieldset>
+
+          <div class="options-bar options-bar-inline">
+            <label class="toggle-pill" for="opt-save-prefs">
+              <input id="opt-save-prefs" type="checkbox" class="toggle-input" />
+              <span class="toggle-switch" aria-hidden="true"></span>
+              <span class="toggle-text-group">
+                <span class="toggle-title">いつもの条件を保存（この端末内）</span>
+                <span class="toggle-help">この端末内（ブラウザ）のみに保存。喫煙者・ペット・梱包・即購入・カテゴリのみ対象（状態・配送は毎回未選択）</span>
+              </span>
+            </label>
+          </div>
+
+          <fieldset class="field-group">
+            <label for="input-item-name" class="group-label">商品名・タイトル（任意・未入力でも自然な文になります）</label>
+            <input id="input-item-name" type="text" class="text-input" placeholder="例：UNIQLO ウルトラライトダウン M ネイビー" maxlength="100" />
+          </fieldset>
+
+          <details id="desc-advanced" class="advanced-options">
+            <summary class="advanced-summary">
+              <span class="advanced-summary-text">
+                <span class="advanced-summary-title">サイズ・型番などの詳細／配送方法</span>
+                <span id="advanced-summary-meta" class="advanced-summary-meta">洋服・配送未選択</span>
+              </span>
+            </summary>
+            <div class="advanced-body">
+              <fieldset class="field-group">
+                <legend class="sub-label">商品カテゴリ（入力欄が変わります）</legend>
+                <div id="category-pills" class="pill-grid"></div>
+              </fieldset>
+
+              <div id="category-fields" class="category-fields"></div>
+
+              <div class="sub-field">
+                <label for="shipping-select" class="sub-label">配送方法（予定）</label>
+                <select id="shipping-select" class="select-input"></select>
+                <div class="sister-link-inline">
+                  サイズ・送料の判定 → <a id="shipping-helper-link" href="https://minato-works-lab.github.io/furima-shipping-calc/" target="_blank" rel="noopener noreferrer">最安送料を調べる（別タブ）→</a>
+                </div>
+              </div>
+
+              <div class="sub-field">
+                <label for="input-extra-memo" class="sub-label">補足メモ（任意）</label>
+                <textarea id="input-extra-memo" class="text-input textarea-sm" rows="2" placeholder="例：小さく折りたたんで発送するため、畳みジワはご了承ください。" maxlength="300"></textarea>
+              </div>
+
+              <button id="close-advanced-btn" type="button" class="advanced-close-btn">詳細条件を閉じる</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- Tab 2: Comment Reply -->
+        <div id="panel-reply" role="tabpanel" aria-labelledby="tab-reply" class="tab-panel" hidden>
+          <fieldset class="field-group">
+            <legend class="group-label">返信のトーン（雰囲気）</legend>
+            <div id="reply-tones" class="mode-tabs mode-tabs-3"></div>
+          </fieldset>
+
+          <div id="reply-dynamic-fields"></div>
+        </div>
+
+        <!-- Tab 3: Trade & Review Messages -->
+        <div id="panel-trade" role="tabpanel" aria-labelledby="tab-trade" class="tab-panel" hidden>
+          <div id="trade-dynamic-fields"></div>
+        </div>
+
+        <div class="input-footer-actions">
+          <button id="reset-btn" type="button" class="reset-btn">このタブの条件をリセット</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="privacy-note">
+      生成・編集はブラウザ内で行います。詳しくは<a href="https://minato-works-lab.github.io/privacy.html" class="calc-basis-link">プライバシーポリシー</a>をご確認ください。
+    </p>
+
+    <!-- SEO Practical Guides -->
+    <section class="content-section" aria-label="売れやすい商品説明文のコツ3選">
+      <h2 class="section-heading">売れやすい商品説明文のコツ 3選</h2>
+      <div class="tips-grid">
+        <article class="tip-card">
+          <span class="tip-num">01</span>
+          <h3 class="tip-title">疑問を先回りして即購入率を上げる</h3>
+          <p class="tip-desc">洋服の着丈・家電の動作確認・コスメの残量など、購入検討者が質問したくなる項目を先に書いておくと「コメントなし即購入」が増えます。</p>
+        </article>
+        <article class="tip-card">
+          <span class="tip-num">02</span>
+          <h3 class="tip-title">保管環境と梱包方法の明記で安心感</h3>
+          <p class="tip-desc">「喫煙者なし・ペットなし」「OPP袋での防水梱包」を伝えるだけで、中古品への不安が和らぎ価格を下げずに選ばれやすくなります。</p>
+        </article>
+        <article class="tip-card">
+          <span class="tip-num">03</span>
+          <h3 class="tip-title">箇条書きと見出しでスマホ3秒判読</h3>
+          <p class="tip-desc">長い段落より「■ 商品情報」「■ 発送について」のブロック分けが効果的です。文字数目安（1,000文字以内）を意識して簡潔にまとめましょう。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="content-section" aria-label="値下げ交渉でトラブルを防ぐポイント">
+      <h2 class="section-heading">値下げ交渉でトラブルを防ぐポイント</h2>
+      <div class="calc-basis">
+        <ul class="calc-basis-list">
+          <li><strong>値下げ前に手取りを再確認：</strong>送料・販売手数料・専用BOX代を引いた後の手取りが赤字にならないよう、<a href="https://minato-works-lab.github.io/furima-profit-calc/" class="calc-basis-link">フリマ利益シミュレーター</a>で下限ラインを確認してから承諾・逆提案すると安心です。</li>
+          <li><strong>承諾時は「早い者勝ち」を前提に案内：</strong>価格変更しても第三者が購入できる仕様のため、「お早めにお手続きください」と添えると行き違いを減らせます。</li>
+          <li><strong>専用出品・取り置きは慎重に：</strong>公式の優先ルール対象外となるため、トラブルを避けたい場合は「専用・取り置き辞退」テンプレートで先着順を伝えるのが安全です。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq-section" class="content-section faq-section" aria-label="よくある質問">
+      <h2 class="section-heading">よくある質問（出品文・メッセージ作成）</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-1">
+            <span>Q. メルカリ・楽天ラクマ・Yahoo!フリマどれでも使えますか？</span>
+            <span class="chevron-icon" aria-hidden="true"></span>
+          </button>
+          <div id="faq-panel-1" class="faq-panel" hidden>
+            <p>はい。3大フリマアプリ共通で使える表現で作成しています。出品文タブでは配送方法（ネコポス・ゆうパケットポストmini・宅急便コンパクト等）や取引ルールに合わせて文面を自動で調整できます。</p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-2">
+            <span>Q. 商品説明文は何文字くらいまで書けばよいですか？</span>
+            <span class="chevron-icon" aria-hidden="true"></span>
+          </button>
+          <div id="faq-panel-2" class="faq-panel" hidden>
+            <p>主要なフリマアプリの上限は1,000文字です。本ツールでは必須項目だけに絞ると400〜600文字前後の読みやすい長さに収まり、右上の文字数カウンターで1,000文字目安を超えないかリアルタイムで確認できます。</p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-3">
+            <span>Q. 値下げ交渉を断るとき、角が立たない言い回しはどれですか？</span>
+            <span class="chevron-icon" aria-hidden="true"></span>
+          </button>
+          <div id="faq-panel-3" class="faq-panel" hidden>
+            <p>コメント返信タブの「値下げ交渉を断る」では「丁寧（標準）」「やわらかめ」「簡潔・きっぱり」の3トーンをワンタップで切り替えられます。出品直後や相場維持など理由を添える場合は丁寧またはやわらかめ、転売系・大幅値下げの連投には簡潔・きっぱりがおすすめです。</p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-4">
+            <span>Q. 専用出品や取り置きを断ってもルール違反になりませんか？</span>
+            <span class="chevron-icon" aria-hidden="true"></span>
+          </button>
+          <div id="faq-panel-4" class="faq-panel" hidden>
+            <p>なりません。多くのフリマアプリでは「最初に購入手続きをした人を優先する」公式ルールが基本であり、専用出品や取り置きは公式保証の対象外です。「専用・取り置き辞退」テンプレートで先着順ルールを丁寧に伝えることでトラブルを防げます。</p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-5">
+            <span>Q. 作成した文章をコピー前に少しだけ書き換えられますか？</span>
+            <span class="chevron-icon" aria-hidden="true"></span>
+          </button>
+          <div id="faq-panel-5" class="faq-panel" hidden>
+            <p>はい。生成されたプレビュー欄はそのままタップして自由に編集でき、文字数カウンターもリアルタイムで追従します。「テンプレートに戻す」を押せば入力条件をもとに文章を再生成できます。</p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-6">
+            <span>Q. 入力した商品名や条件は保存・外部送信されますか？</span>
+            <span class="chevron-icon" aria-hidden="true"></span>
+          </button>
+          <div id="faq-panel-6" class="faq-panel" hidden>
+            <p>文章の生成・編集処理はすべてお使いのブラウザ内で行われ、入力した文面を当サイトの独自サーバーへ送信することはありません。初期設定では条件も保存されず、「いつもの条件を保存（この端末内）」をONにした場合のみ喫煙者・ペット・梱包・即購入・カテゴリをこの端末内（localStorage）に保存します（商品の状態や配送方法は保存しません）。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Packaging & Measuring Essentials (Affiliate / PR) -->
+    <section id="pr-section" class="content-section pr-section" aria-label="発送をラクにする定番梱包アイテム">
+      <div class="pr-header">
+        <h2 class="section-heading">梱包・発送の手間を減らす定番アイテム</h2>
+        <span class="pr-badge">PR</span>
+      </div>
+      <p class="pr-note">※以下のリンクにはAmazonアソシエイト・楽天アフィリエイト等の広告（PR）を含みます。</p>
+      <div class="pr-grid">
+        <div class="pr-card">
+          <div class="pr-card-main">
+            <a href="https://hb.afl.rakuten.co.jp/ichiba/5a504e74.1e0e43c1.5a504e75.74d9a52d/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Faudiofuntech%2Fc4ba11ch05%2F&link_type=picttext&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJwaWN0dGV4dCIsInNpemUiOiIyNDB4MjQwIiwibmFtIjoxLCJuYW1wIjoicmlnaHQiLCJjb20iOjEsImNvbXAiOiJkb3duIiwicHJpY2UiOjEsImJvciI6MSwiY29sIjoxLCJiYnRuIjoxLCJwcm9kIjowLCJhbXAiOmZhbHNlfQ%3D%3D" target="_blank" rel="nofollow sponsored noopener" class="pr-thumb-link" data-pr-item="厚さ測定定規" data-pr-store="rakuten">
+              <img src="https://hbb.afl.rakuten.co.jp/hgb/5a504e74.1e0e43c1.5a504e75.74d9a52d/?me_id=1372205&item_id=10008735&pc=https%3A%2F%2Fthumbnail.image.rakuten.co.jp%2F%400_mall%2Faudiofuntech%2Fcabinet%2Fproducts%2Fetc%2Fetc16%2F13483-1.jpg%3F_ex%3D240x240&s=240x240&t=picttext" alt="発送用厚さ測定定規の商品画像" class="pr-thumb" loading="lazy" width="96" height="96" />
+            </a>
+            <div class="pr-info">
+              <div class="pr-title">発送用厚さ測定定規（ネコポス・ゆうパケット・クリックポスト対応）</div>
+              <p class="pr-desc">穴に通すだけで厚さ1〜3cmを一瞬で判定。サイズ超過による返送や送料アップを防止できます。</p>
+            </div>
+          </div>
+          <div class="pr-actions">
+            <a href="https://link.amazon/B08zuRMfp" target="_blank" rel="noopener noreferrer sponsored" class="pr-btn" data-pr-item="厚さ測定定規" data-pr-store="amazon">Amazonで見る</a>
+            <a href="https://a.r10.to/hPNm5w" target="_blank" rel="noopener noreferrer sponsored" class="pr-btn" data-pr-item="厚さ測定定規" data-pr-store="rakuten">楽天で見る</a>
+          </div>
+        </div>
+        <div class="pr-card">
+          <div class="pr-card-main">
+            <a href="https://hb.afl.rakuten.co.jp/ichiba/5a507638.1b6c4137.5a507639.836d85b9/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fartm-opp%2F10000055%2F&link_type=picttext&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJwaWN0dGV4dCIsInNpemUiOiIyNDB4MjQwIiwibmFtIjoxLCJuYW1wIjoicmlnaHQiLCJjb20iOjEsImNvbXAiOiJkb3duIiwicHJpY2UiOjEsImJvciI6MSwiY29sIjoxLCJiYnRuIjoxLCJwcm9kIjowLCJhbXAiOmZhbHNlfQ%3D%3D" target="_blank" rel="nofollow sponsored noopener" class="pr-thumb-link" data-pr-item="透明OPP袋A4" data-pr-store="rakuten">
+              <img src="https://hbb.afl.rakuten.co.jp/hgb/5a507638.1b6c4137.5a507639.836d85b9/?me_id=1322291&item_id=10000195&pc=https%3A%2F%2Fthumbnail.image.rakuten.co.jp%2F%400_gold%2Fartm-opp%2Fimg%2FA4T%2FA4T100F.jpg%3F_ex%3D240x240&s=240x240&t=picttext" alt="アート・エム 国産テープ付 透明OPP袋 A4（100枚）の商品画像" class="pr-thumb" loading="lazy" width="96" height="96" />
+            </a>
+            <div class="pr-info">
+              <div class="pr-title">アート・エム 国産テープ付 透明OPP袋 A4（100枚）</div>
+              <p class="pr-desc">「防水梱包」の定番アイテム。テープ付きで手早く封入でき、評価コメント向上にもつながります。</p>
+            </div>
+          </div>
+          <div class="pr-actions">
+            <a href="https://link.amazon/B0hsQRxtc" target="_blank" rel="noopener noreferrer sponsored" class="pr-btn" data-pr-item="透明OPP袋A4" data-pr-store="amazon">Amazonで見る</a>
+            <a href="https://a.r10.to/h5a0TH" target="_blank" rel="noopener noreferrer sponsored" class="pr-btn" data-pr-item="透明OPP袋A4" data-pr-store="rakuten">楽天で見る</a>
+          </div>
+        </div>
+        <div class="pr-card">
+          <div class="pr-card-main">
+            <a href="https://hb.afl.rakuten.co.jp/ichiba/5a508143.493f2f2e.5a508144.dbae426c/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fhakuei2%2Fb08sqh4l3f%2F&link_type=picttext&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJwaWN0dGV4dCIsInNpemUiOiIyNDB4MjQwIiwibmFtIjoxLCJuYW1wIjoicmlnaHQiLCJjb20iOjEsImNvbXAiOiJkb3duIiwicHJpY2UiOjEsImJvciI6MSwiY29sIjoxLCJiYnRuIjoxLCJwcm9kIjowLCJhbXAiOmZhbHNlfQ%3D%3D" target="_blank" rel="nofollow sponsored noopener" class="pr-thumb-link" data-pr-item="宅配ビニール袋A4" data-pr-store="rakuten">
+              <img src="https://hbb.afl.rakuten.co.jp/hgb/5a508143.493f2f2e.5a508144.dbae426c/?me_id=1432198&item_id=10019233&pc=https%3A%2F%2Fthumbnail.image.rakuten.co.jp%2F%400_mall%2Fhakuei2%2Fcabinet%2Fraku999_0129%2Fb08sqh4l3f00.jpg%3F_ex%3D240x240&s=240x240&t=picttext" alt="KAMMAK 宅配ビニール袋 A4サイズ（100枚入り）の商品画像" class="pr-thumb" loading="lazy" width="96" height="96" />
+            </a>
+            <div class="pr-info">
+              <div class="pr-title">KAMMAK 宅配ビニール袋 A4サイズ（100枚入り）</div>
+              <p class="pr-desc">中身が透けにくく破れにくい外装袋。衣類や書籍を封筒感覚でサッと防水発送できます。</p>
+            </div>
+          </div>
+          <div class="pr-actions">
+            <a href="https://link.amazon/B0icImm92" target="_blank" rel="noopener noreferrer sponsored" class="pr-btn" data-pr-item="宅配ビニール袋A4" data-pr-store="amazon">Amazonで見る</a>
+            <a href="https://a.r10.to/hY0LQs" target="_blank" rel="noopener noreferrer sponsored" class="pr-btn" data-pr-item="宅配ビニール袋A4" data-pr-store="rakuten">楽天で見る</a>
+          </div>
+        </div>
+      </div>
+      <details class="pr-more-details">
+        <summary class="pr-more-summary">その他の計測・梱包グッズを見る（2点）</summary>
+        <div class="pr-grid pr-grid-more">
+          <div class="pr-card">
+            <div class="pr-card-main">
+              <a href="https://hb.afl.rakuten.co.jp/ichiba/5a519ff7.6e2e03a0.5a519ff8.cce5b113/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fcomkids%2Fm9481223-440451%2F&link_type=picttext&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJwaWN0dGV4dCIsInNpemUiOiIyNDB4MjQwIiwibmFtIjoxLCJuYW1wIjoicmlnaHQiLCJjb20iOjEsImNvbXAiOiJkb3duIiwicHJpY2UiOjEsImJvciI6MSwiY29sIjoxLCJiYnRuIjoxLCJwcm9kIjowLCJhbXAiOmZhbHNlfQ%3D%3D" target="_blank" rel="nofollow sponsored noopener" class="pr-thumb-link" data-pr-item="ミドリ定規" data-pr-store="rakuten">
+                <img src="https://hbb.afl.rakuten.co.jp/hgb/5a519ff7.6e2e03a0.5a519ff8.cce5b113/?me_id=1202790&item_id=10041507&pc=https%3A%2F%2Fthumbnail.image.rakuten.co.jp%2F%400_mall%2Fcomkids%2Fcabinet%2F223akebono%2Fm9481223-440451.jpg%3F_ex%3D240x240&s=240x240&t=picttext" alt="ミドリ 厚みを測れる定規の商品画像" class="pr-thumb" loading="lazy" width="96" height="96" />
+              </a>
+              <div class="pr-info">
+                <div class="pr-title">ミドリ 厚みを測れる定規</div>
+                <p class="pr-desc">通常の定規としても使えて収納もスリム。本や衣類の平置き採寸と厚みチェックに両用できます。</p>
+              </div>
+            </div>
+            <div class="pr-actions">
+              <a href="https://link.amazon/B0ihImoOv" target="_blank" rel="noopener noreferrer sponsored" class="pr-btn" data-pr-item="ミドリ定規" data-pr-store="amazon">Amazonで見る</a>
+              <a href="https://a.r10.to/hPJFbg" target="_blank" rel="noopener noreferrer sponsored" class="pr-btn" data-pr-item="ミドリ定規" data-pr-store="rakuten">楽天で見る</a>
+            </div>
+          </div>
+          <div class="pr-card">
+            <div class="pr-card-main">
+              <a href="https://hb.afl.rakuten.co.jp/ichiba/5a5069f8.449cd02d.5a5069f9.56e72ec7/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fmount-plus%2Ff6040968%2F&link_type=picttext&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJwaWN0dGV4dCIsInNpemUiOiIyNDB4MjQwIiwibmFtIjoxLCJuYW1wIjoicmlnaHQiLCJjb20iOjEsImNvbXAiOiJkb3duIiwicHJpY2UiOjEsImJvciI6MSwiY29sIjoxLCJiYnRuIjoxLCJwcm9kIjowLCJhbXAiOmZhbHNlfQ%3D%3D" target="_blank" rel="nofollow sponsored noopener" class="pr-thumb-link" data-pr-item="デジタルスケール3kg" data-pr-store="rakuten">
+                <img src="https://hbb.afl.rakuten.co.jp/hgb/5a5069f8.449cd02d.5a5069f9.56e72ec7/?me_id=1252816&item_id=10013913&pc=https%3A%2F%2Fthumbnail.image.rakuten.co.jp%2F%400_mall%2Fmount-plus%2Fcabinet%2Fgazou01%2F10607802%2Ff6040968.jpg%3F_ex%3D240x240&s=240x240&t=picttext" alt="ドリテック(dretec) デジタルキッチンスケール 3kgの商品画像" class="pr-thumb" loading="lazy" width="96" height="96" />
+              </a>
+              <div class="pr-info">
+                <div class="pr-title">ドリテック(dretec) デジタルキッチンスケール 3kg</div>
+                <p class="pr-desc">最大3kgまで計量可能。重さ上限のある配送方法を選ぶ前の確認に便利です。</p>
+              </div>
+            </div>
+            <div class="pr-actions">
+              <a href="https://link.amazon/B0gBZc0SS" target="_blank" rel="noopener noreferrer sponsored" class="pr-btn" data-pr-item="デジタルスケール3kg" data-pr-store="amazon">Amazonで見る</a>
+              <a href="https://a.r10.to/h5BbNa" target="_blank" rel="noopener noreferrer sponsored" class="pr-btn" data-pr-item="デジタルスケール3kg" data-pr-store="rakuten">楽天で見る</a>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- Mobile Sticky Summary & Copy Bar -->
+  <div id="mobile-sticky-bar" class="mobile-sticky-bar is-hidden" aria-hidden="true" aria-live="polite"></div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-group">
+        <div class="footer-sources">
+          <span class="footer-sources-label">公式ルール・ガイド</span>
+          <div class="footer-links-row">
+            <a href="https://help.jp.mercari.com/guide/articles/115/" target="_blank" rel="noopener noreferrer" class="footer-link">メルカリ公式ガイド（購入のルール）</a>
+            <a href="https://faq.fril.jp/hc/ja" target="_blank" rel="noopener noreferrer" class="footer-link">楽天ラクマ公式ガイド</a>
+            <a href="https://support.yahoo-net.jp/SccPaypayfleamarket/s/" target="_blank" rel="noopener noreferrer" class="footer-link">Yahoo!フリマ公式ヘルプ</a>
+          </div>
+        </div>
+        <p class="footer-disclaimer">
+          ※本ツールの文面テンプレートは一般的な取引マナーに基づく作成補助用です。実際の出品物・取引状況および各フリマアプリ最新の利用規約をご確認のうえ、適宜編集してご使用ください。
+        </p>
+      </div>
+      <div class="footer-group">
+        <div class="footer-tools">
+          <span class="footer-sources-label">関連ツール（フリマ出品3部作）</span>
+          <div class="footer-links-row">
+            <a href="https://minato-works-lab.github.io/" class="footer-link">Minato Works トップ</a>
+            <a href="https://minato-works-lab.github.io/furima-shipping-calc/" class="footer-link">フリマ送料 最安シミュレーター（第1弾）</a>
+            <a href="https://minato-works-lab.github.io/furima-profit-calc/" class="footer-link">フリマ利益・売価逆算シミュレーター（第2弾）</a>
+            <a href="#top" class="footer-link">フリマ出品文・取引メッセージ作成（第3弾）</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-group footer-meta">
+        <span>運営：<a href="https://minato-works-lab.github.io/" class="footer-link">Minato Works</a>（ミナト）｜※本ページの一部リンクはプロモーション（PR）を含みます。</span>
+        <span><a href="https://minato-works-lab.github.io/privacy.html" class="footer-link">プライバシーポリシー</a> ｜ <a href="https://x.com/minato_work_lab" target="_blank" rel="noopener noreferrer" class="footer-link">X (@minato_work_lab)</a> ｜ お問い合わせ：<a href="mailto:minato.works.lab@gmail.com" class="footer-link">minato.works.lab@gmail.com</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    コピーしました
+  </div>
+</body>
+</html>
